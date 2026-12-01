@@ -1848,6 +1848,91 @@ final class MihomoVersionProvider
 
 String _$mihomoVersionHash() => r'7abc96e0366c0a2c462c7be1ba3b46710074a3e0';
 
+@ProviderFor(upstreamMihomo)
+final upstreamMihomoProvider = UpstreamMihomoProvider._();
+
+final class UpstreamMihomoProvider
+    extends $FunctionalProvider<AsyncValue<String>, String, FutureOr<String>>
+    with $FutureModifier<String>, $FutureProvider<String> {
+  UpstreamMihomoProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'upstreamMihomoProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$upstreamMihomoHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<String> create(Ref ref) {
+    return upstreamMihomo(ref);
+  }
+}
+
+String _$upstreamMihomoHash() => r'0a8d69b173fabb0ca31cae17ffdf6e651acf7efd';
+
+@ProviderFor(AvailableUpdate)
+final availableUpdateProvider = AvailableUpdateProvider._();
+
+final class AvailableUpdateProvider
+    extends $NotifierProvider<AvailableUpdate, QuartzUpdate?> {
+  AvailableUpdateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'availableUpdateProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$availableUpdateHash();
+
+  @$internal
+  @override
+  AvailableUpdate create() => AvailableUpdate();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(QuartzUpdate? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<QuartzUpdate?>(value),
+    );
+  }
+}
+
+String _$availableUpdateHash() => r'7676c621753cd03a2a6c4fc860aa5f83779d8559';
+
+abstract class _$AvailableUpdate extends $Notifier<QuartzUpdate?> {
+  QuartzUpdate? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<QuartzUpdate?, QuartzUpdate?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<QuartzUpdate?, QuartzUpdate?>,
+              QuartzUpdate?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(Query)
 final queryProvider = QueryFamily._();
 

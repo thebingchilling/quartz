@@ -1,9 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
 
-import 'package:dio/dio.dart';
-import 'package:fl_clash/common/request.dart';
+import 'package:fl_clash/common/updater.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/icons/icons.dart';
@@ -30,24 +27,6 @@ import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 import '../plugins/code_forge/support.dart';
-
-class _PendingAdapter implements HttpClientAdapter {
-  final response = Completer<ResponseBody>();
-  int requests = 0;
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) {
-    requests++;
-    return response.future;
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
 
 class _TestScripts extends Scripts {
   _TestScripts(this.initial);
@@ -189,7 +168,12 @@ void main() {
   });
 
   testWidgets('about view renders version and link sections', (tester) async {
-    final container = _containerFor(tester);
+    final container = _containerFor(
+      tester,
+      overrides: [
+        upstreamMihomoProvider.overrideWith((ref) async => 'v1.19.32'),
+      ],
+    );
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -220,19 +204,22 @@ void main() {
     expect(tester.takeException(), null);
   });
 
-  testWidgets('about view shows progress while checking for updates', (
+  testWidgets('about view shows mihomo status and refreshes it', (
     tester,
   ) async {
+    var upstreamCalls = 0;
+    final refreshed = Completer<String>();
     final container = _containerFor(
       tester,
       overrides: [
         mihomoVersionProvider.overrideWithValue(const AsyncData('v1.19.32')),
+        upstreamMihomoProvider.overrideWith(
+          (ref) => ++upstreamCalls == 1
+              ? Future.value('v1.19.32')
+              : refreshed.future,
+        ),
       ],
     );
-    final originalAdapter = request.dio.httpClientAdapter;
-    addTearDown(() => request.dio.httpClientAdapter = originalAdapter);
-    final adapter = _PendingAdapter();
-    request.dio.httpClientAdapter = adapter;
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -242,7 +229,9 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('mihomo v1.19.32'), findsOneWidget);
+    expect(find.text('Current v1.19.32'), findsOneWidget);
+    expect(find.text('Latest v1.19.32'), findsOneWidget);
+    expect(find.text('Up to date'), findsOneWidget);
 
     await tester.tap(find.text('Check for updates'));
     await tester.pump();
@@ -250,23 +239,22 @@ void main() {
 
     await tester.tap(find.text('Check for updates'));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(adapter.requests, 1);
+    expect(upstreamCalls, 2);
 
-    adapter.response.complete(
-      ResponseBody.fromString(
-        jsonEncode({'tag_name': 'v1.19.32'}),
-        200,
-        headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
-        },
-      ),
+    refreshed.complete('v1.19.33');
+    await tester.pumpAndSettle();
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Latest v1.19.33'), findsOneWidget);
+    expect(find.text('Update coming soon'), findsOneWidget);
+
+    container.read(availableUpdateProvider.notifier).value = const QuartzUpdate(
+      tag: 'quartz-1.0.0-70',
+      mihomo: 'v1.19.33',
     );
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('mihomo v1.19.32 is the latest release'), findsOneWidget);
+    expect(find.text('mihomo v1.19.33 is ready to install'), findsOneWidget);
+    expect(find.text('Install'), findsOneWidget);
+    expect(find.text('Update available'), findsOneWidget);
     expect(tester.takeException(), null);
   });
 

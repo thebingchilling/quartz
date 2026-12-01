@@ -13,6 +13,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 class Request {
   late final Dio dio;
 
+  /// Ignores checkCertificate: the download may cross a third-party proxy node.
+  late final Dio updateDio;
   late final Dio _clashDio;
   String? userAgent;
 
@@ -24,6 +26,11 @@ class Request {
 
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
+    updateDio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
+    updateDio.httpClientAdapter = IOHttpClientAdapter(
+      createHttpClient: () =>
+          HttpClient()..badCertificateCallback = (_, _, _) => false,
+    );
     _clashDio = Dio();
     _clashDio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
@@ -113,23 +120,21 @@ class Request {
     return response.data!;
   }
 
-  /// The tag of mihomo's latest release. The release page redirect still
-  /// answers once the hourly API quota is spent.
-  Future<String> latestMihomoTag() async {
+  Future<String> latestReleaseTag(String repo) async {
     try {
       final response = await dio.get<Map<String, dynamic>>(
-        'https://api.github.com/repos/$mihomoRepository/releases/latest',
+        'https://api.github.com/repos/$repo/releases/latest',
         options: Options(responseType: ResponseType.json),
       );
       return response.data!['tag_name'] as String;
     } on DioException catch (error) {
       commonPrint.log(
-        'latest mihomo release API failed: ${compactError(error)}',
+        'latest release API for $repo failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
     }
     final response = await dio.get<void>(
-      'https://github.com/$mihomoRepository/releases/latest',
+      'https://github.com/$repo/releases/latest',
       options: Options(
         followRedirects: false,
         validateStatus: (status) => status != null && status < 400,
@@ -142,6 +147,27 @@ class Request {
       throw FormatException('No release tag in the redirect', location);
     }
     return segments[tagIndex];
+  }
+
+  Future<QuartzUpdate?> availableUpdate({
+    required String currentMihomo,
+    required int build,
+  }) async {
+    final tag = await latestReleaseTag(repository);
+    final remoteBuild = releaseBuildNumber(tag);
+    if (remoteBuild == null || remoteBuild <= build) return null;
+    final response = await updateDio.get<String>(
+      releaseFileUrl(tag, releaseInfoAssetName),
+      options: Options(
+        responseType: ResponseType.plain,
+        validateStatus: (status) => status == 200 || status == 404,
+      ),
+    );
+    if (response.statusCode == 404) return null;
+    final info = jsonDecode(response.data!) as Map<String, dynamic>;
+    final mihomo = info['mihomo'] as String?;
+    if (mihomo == null || !isBehindRelease(currentMihomo, mihomo)) return null;
+    return QuartzUpdate(tag: tag, mihomo: mihomo);
   }
 }
 

@@ -270,9 +270,12 @@ On Windows, therefore:
   `package:win32` or a plugin.
 - Never enumerate Wi-Fi profiles or networks, credentials, browser data, or the user's folders.
   The connected SSID comes from the `wifi_ssid` plugin, which was there in the clean builds.
-- Never download and start an executable. Quartz has no in-app updater: an update reaches users as
-  a GitHub release, and "Check for updates" only compares the Core's mihomo with upstream's latest
-  release and links to the `update-mihomo` workflow.
+- Never start a downloaded file through an intermediary; the updater starts the verified installer
+  directly, and the portable EXE restarts through its own launcher's `--after-update`. This is
+  the mechanism build 62 shipped clean with; keep it that shape.
+- The updater offers a release only when its build is newer and its `release.json` names a newer
+  mihomo than the running Core reports, since every push to `main` publishes a release and only
+  mihomo bumps go out to users.
 - Before adding Windows code that enumerates anything of the user's or starts processes, weigh how
   it reads to an antivirus engine.
 

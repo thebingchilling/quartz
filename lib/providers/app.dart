@@ -492,6 +492,16 @@ Future<String?> mihomoVersion(Ref ref) async {
 }
 
 @riverpod
+Future<String> upstreamMihomo(Ref ref) =>
+    request.latestReleaseTag(mihomoRepository);
+
+@Riverpod(keepAlive: true)
+class AvailableUpdate extends _$AvailableUpdate with AutoDisposeNotifierMixin {
+  @override
+  QuartzUpdate? build() => null;
+}
+
+@riverpod
 class Query extends _$Query with AutoDisposeNotifierMixin {
   @override
   String build(QueryTag tag) {

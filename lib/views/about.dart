@@ -30,10 +30,25 @@ class AboutView extends ConsumerWidget {
     );
   }
 
+  Future<void> _checkUpdate(WidgetRef ref) async {
+    await globalState.loadingRun(
+      () async {
+        ref.invalidate(upstreamMihomoProvider);
+        await (
+          ref.read(upstreamMihomoProvider.future),
+          ref.read(commonActionProvider.notifier).checkForUpdate(),
+        ).wait;
+      },
+      title: currentAppLocalizations.checkUpdate,
+      tag: LoadingTag.checkUpdate,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final isLoading = ref.watch(loadingProvider(LoadingTag.checkUpdate));
+    final update = ref.watch(availableUpdateProvider);
     return CommonScaffold(
       isLoading: isLoading,
       title: appLocalizations.about,
@@ -42,14 +57,22 @@ class AboutView extends ConsumerWidget {
           horizontal: 16,
         ).copyWith(top: context.contentTopPadding, bottom: 32),
         children: [
+          if (update != null)
+            _UpdateBanner(
+              update: update,
+              onInstall: isLoading
+                  ? null
+                  : () => unawaited(
+                      ref
+                          .read(commonActionProvider.notifier)
+                          .installUpdate(update),
+                    ),
+            ),
           _AboutHero(
             isCheckingUpdate: isLoading,
-            mihomoVersion: ref.watch(mihomoVersionProvider).value,
             onCheckUpdate: () {
               if (isLoading) return;
-              unawaited(
-                ref.read(commonActionProvider.notifier).checkMihomoUpdate(),
-              );
+              unawaited(_checkUpdate(ref));
             },
             onEnterDeveloperMode: () {
               ref
@@ -62,6 +85,10 @@ class AboutView extends ConsumerWidget {
             },
           ),
           const SizedBox(height: 8),
+          generateSectionV3(
+            title: 'mihomo',
+            items: [_MihomoStatusItem(hasUpdate: update != null)],
+          ),
           generateSectionV3(
             title: appLocalizations.more,
             items: [
@@ -93,13 +120,11 @@ class AboutView extends ConsumerWidget {
 
 class _AboutHero extends StatelessWidget {
   final bool isCheckingUpdate;
-  final String? mihomoVersion;
   final VoidCallback onCheckUpdate;
   final VoidCallback onEnterDeveloperMode;
 
   const _AboutHero({
     required this.isCheckingUpdate,
-    required this.mihomoVersion,
     required this.onCheckUpdate,
     required this.onEnterDeveloperMode,
   });
@@ -152,11 +177,6 @@ class _AboutHero extends StatelessWidget {
                 foregroundColor: colorScheme.onPrimary,
               ),
               _Pill(
-                label: 'mihomo ${mihomoVersion ?? '—'}',
-                color: colorScheme.secondaryContainer,
-                foregroundColor: colorScheme.onSecondaryContainer,
-              ),
-              _Pill(
                 label: 'GPL-3.0',
                 color: colorScheme.surfaceContainerHighest,
                 foregroundColor: colorScheme.onSurfaceVariant,
@@ -183,6 +203,87 @@ class _AboutHero extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _UpdateBanner extends StatelessWidget {
+  final QuartzUpdate update;
+  final VoidCallback? onInstall;
+
+  const _UpdateBanner({required this.update, required this.onInstall});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: colorScheme.primaryContainer,
+          shape: AppShape.lg,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+          child: Row(
+            children: [
+              GlyphIcon(AppGlyphs.sync, color: colorScheme.onPrimaryContainer),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  context.appLocalizations.updateReadyBanner(update.mihomo),
+                  style: context.textTheme.titleSmall?.copyWith(
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              FilledButton(
+                onPressed: onInstall,
+                child: Text(context.appLocalizations.install),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MihomoStatusItem extends ConsumerWidget {
+  final bool hasUpdate;
+
+  const _MihomoStatusItem({required this.hasUpdate});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final current = ref.watch(mihomoVersionProvider).value;
+    final latest = ref.watch(upstreamMihomoProvider).value;
+    final status = switch ((current, latest)) {
+      _ when hasUpdate => appLocalizations.updateAvailable,
+      (final String current, final String latest)
+          when isBehindRelease(current, latest) =>
+        appLocalizations.updateComingSoon,
+      (String(), String()) => appLocalizations.upToDate,
+      _ => null,
+    };
+    return ListItem(
+      leading: const _LinkBadge(glyph: AppGlyphs.cpu),
+      title: Text('${appLocalizations.mihomoCurrent} ${current ?? '—'}'),
+      subtitle: Text('${appLocalizations.mihomoLatest} ${latest ?? '—'}'),
+      trailing: status == null
+          ? null
+          : _Pill(
+              label: status,
+              color: hasUpdate
+                  ? colorScheme.primary
+                  : colorScheme.surfaceContainerHighest,
+              foregroundColor: hasUpdate
+                  ? colorScheme.onPrimary
+                  : colorScheme.onSurfaceVariant,
+            ),
     );
   }
 }

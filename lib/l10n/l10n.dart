@@ -1115,49 +1115,69 @@ class AppLocalizations {
     );
   }
 
-  /// `mihomo {version} is the latest release`
-  String mihomoUpToDate(Object version) {
+  /// `Update available`
+  String get updateAvailable {
     return Intl.message(
-      'mihomo $version is the latest release',
-      name: 'mihomoUpToDate',
-      desc: '',
-      args: [version],
-    );
-  }
-
-  /// `mihomo update available`
-  String get mihomoUpdateAvailable {
-    return Intl.message(
-      'mihomo update available',
-      name: 'mihomoUpdateAvailable',
+      'Update available',
+      name: 'updateAvailable',
       desc: '',
       args: [],
     );
   }
 
-  /// `mihomo {latest} is out; Quartz runs {current}. Run the mihomo updater on GitHub to build it into the next release.`
-  String mihomoUpdateAvailableDesc(Object latest, Object current) {
+  /// `Quartz with mihomo {latest} is ready to install. You have mihomo {current}.`
+  String updateAvailableDesc(Object latest, Object current) {
     return Intl.message(
-      'mihomo $latest is out; Quartz runs $current. Run the mihomo updater on GitHub to build it into the next release.',
-      name: 'mihomoUpdateAvailableDesc',
+      'Quartz with mihomo $latest is ready to install. You have mihomo $current.',
+      name: 'updateAvailableDesc',
       desc: '',
       args: [latest, current],
     );
   }
 
-  /// `The core did not report its mihomo version. Connect the core and try again.`
-  String get mihomoVersionUnknown {
+  /// `mihomo {version} is ready to install`
+  String updateReadyBanner(Object version) {
     return Intl.message(
-      'The core did not report its mihomo version. Connect the core and try again.',
-      name: 'mihomoVersionUnknown',
+      'mihomo $version is ready to install',
+      name: 'updateReadyBanner',
       desc: '',
-      args: [],
+      args: [version],
     );
   }
 
-  /// `Open GitHub`
-  String get openGithub {
-    return Intl.message('Open GitHub', name: 'openGithub', desc: '', args: []);
+  /// `Install`
+  String get install {
+    return Intl.message('Install', name: 'install', desc: '', args: []);
+  }
+
+  /// `Later`
+  String get later {
+    return Intl.message('Later', name: 'later', desc: '', args: []);
+  }
+
+  /// `Current`
+  String get mihomoCurrent {
+    return Intl.message('Current', name: 'mihomoCurrent', desc: '', args: []);
+  }
+
+  /// `Latest`
+  String get mihomoLatest {
+    return Intl.message('Latest', name: 'mihomoLatest', desc: '', args: []);
+  }
+
+  /// `Up to date`
+  String get upToDate {
+    return Intl.message('Up to date', name: 'upToDate', desc: '', args: []);
+  }
+
+  /// `Update coming soon`
+  String get updateComingSoon {
+    return Intl.message(
+      'Update coming soon',
+      name: 'updateComingSoon',
+      desc: '',
+      args: [],
+    );
   }
 
   /// `Check for updates`

@@ -73,42 +73,78 @@ class CommonAction extends _$CommonAction {
     }
   }
 
-  /// An update ships through the update-mihomo workflow, not the app.
-  Future<void> checkMihomoUpdate() async {
-    final result = await globalState.loadingRun(
-      () async {
-        final current = await ref.read(mihomoVersionProvider.future);
-        if (current == null) {
-          throw MessageException(currentAppLocalizations.mihomoVersionUnknown);
-        }
-        return (current: current, latest: await request.latestMihomoTag());
-      },
-      title: currentAppLocalizations.checkUpdate,
-      tag: LoadingTag.checkUpdate,
-    );
-    if (result == null) return;
-    final (:current, :latest) = result;
-    if (!isBehindRelease(current, latest)) {
-      await dialogs.showMessage(
-        title: currentAppLocalizations.checkUpdate,
-        message: TextSpan(
-          text: currentAppLocalizations.mihomoUpToDate(current),
-        ),
+  Future<void> checkForUpdate({bool prompt = false}) async {
+    final asset = _updateAssetName();
+    final current = await ref.read(mihomoVersionProvider.future);
+    if (asset == null || current == null) return;
+    final QuartzUpdate? update;
+    try {
+      update = await request.availableUpdate(
+        currentMihomo: current,
+        build: int.tryParse(globalState.packageInfo.buildNumber) ?? 0,
+      );
+    } catch (error) {
+      commonPrint.log(
+        'update check failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
       );
       return;
     }
-    final open = await dialogs.showMessage(
-      title: currentAppLocalizations.mihomoUpdateAvailable,
+    ref.read(availableUpdateProvider.notifier).value = update;
+    if (!prompt || update == null) return;
+    if (await preferences.getDeclinedUpdate() == update.tag) return;
+    final res = await dialogs.showMessage(
+      title: currentAppLocalizations.updateAvailable,
       message: TextSpan(
-        text: currentAppLocalizations.mihomoUpdateAvailableDesc(
-          latest,
+        text: currentAppLocalizations.updateAvailableDesc(
+          update.mihomo,
           current,
         ),
       ),
-      confirmText: currentAppLocalizations.openGithub,
+      confirmText: currentAppLocalizations.update,
+      cancelText: currentAppLocalizations.later,
     );
-    if (open == true) {
-      await dialogs.openUrl(mihomoUpdaterUrl, confirm: false);
+    if (res == true) {
+      await installUpdate(update);
+    } else {
+      await preferences.setDeclinedUpdate(update.tag);
+    }
+  }
+
+  String? _updateAssetName() => updateAssetName(
+    os: Platform.operatingSystem,
+    dartPlatform: Platform.version,
+    portable: Platform.environment.containsKey(portableExeEnv),
+  );
+
+  Future<void> installUpdate(QuartzUpdate update) async {
+    final asset = _updateAssetName();
+    if (asset == null) return;
+    final file = await globalState.loadingRun(
+      () => downloadUpdate(request.updateDio, update.tag, asset),
+      title: currentAppLocalizations.update,
+      tag: LoadingTag.checkUpdate,
+    );
+    if (file == null) return;
+    final portable = Platform.environment[portableExeEnv];
+    if (system.isAndroid) {
+      await app?.installApk(file.path);
+    } else if (Platform.isWindows && portable != null) {
+      // The launcher exited after unpacking, so its file is free to replace;
+      // started with afterUpdateArgument, it waits for this instance to exit.
+      await file.copy(portable);
+      await Process.start(portable, const [
+        afterUpdateArgument,
+      ], mode: ProcessStartMode.detached);
+      await ref.read(systemActionProvider.notifier).handleExit();
+    } else if (Platform.isWindows) {
+      // The installer replaces the running files and starts Quartz again.
+      await Process.start(file.path, const [
+        '/SILENT',
+        '/SUPPRESSMSGBOXES',
+        '/NORESTART',
+      ], mode: ProcessStartMode.detached);
+      await ref.read(systemActionProvider.notifier).handleExit();
     }
   }
 }

@@ -226,6 +226,11 @@ class Bootstrap {
       await _container.read(setupActionProvider.notifier).initStatus();
     }
     _container.read(initProvider.notifier).value = true;
+    unawaited(
+      _container
+          .read(commonActionProvider.notifier)
+          .checkForUpdate(prompt: true),
+    );
     unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     unawaited(_container.read(windscribeProvider.notifier).refreshIfStale());
     await bootGuard.markRunning();

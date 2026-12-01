@@ -128,12 +128,11 @@ const clashConfigKey = 'clash_config';
 const configKey = 'config';
 const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
+const declinedUpdateKey = 'declined_update';
 const defaultSystemDnsFallback = '223.5.5.5';
 const double dialogCommonWidth = 300;
 const repository = 'thebingchilling/quartz';
 const mihomoRepository = 'MetaCubeX/mihomo';
-const mihomoUpdaterUrl =
-    'https://github.com/$repository/actions/workflows/update-mihomo.yml';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;
 const defaultTestUrl = 'https://www.gstatic.com/generate_204';

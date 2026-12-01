@@ -227,7 +227,7 @@ The changelog is derived from Conventional Commits by `tool/changelog.dart` and 
 `CHANGELOG.md` for readers and `changelog.json` for the renderers. See `.agents/rules.md` for the `Changelog:` trailers
 that decide the wording.
 
-The app ships no changelog of its own and, with no in-app updater, no longer shows release notes. `render release`
+The app ships no changelog of its own and its updater shows no release notes. `render release`
 still appends the released version as JSON inside an HTML comment (`<!-- flclash:changelog:json … -->`), which
 `parseReleaseChangelog` can read.
 

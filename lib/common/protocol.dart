@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:win32_registry/win32_registry.dart';
 
 import 'print.dart';
-import 'portable.dart';
+import 'updater.dart';
 
 const protocolSchemes = ['clash', 'clashmeta', 'flclash'];
 

@@ -132,6 +132,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: build_config.yaml
+          sparse-checkout-cone-mode: false
+
       - name: Download
         uses: actions/download-artifact@v4
         with:
@@ -150,10 +156,13 @@ jobs:
           cd dist
           for f in Quartz-*; do mv "$f" "quartz-${f#Quartz-*-}"; done
           rm -f quartz-windows-amd64.zip
+          # Installed builds offer this release only when its mihomo is newer than theirs.
+          mihomo=$(sed -n 's/^core_version: //p' ../build_config.yaml)
+          printf '{"build":%s,"mihomo":"%s"}\n' "${{ github.run_number }}" "$mihomo" > release.json
           sha256sum ./* > SHA256SUMS
           cd ..
           gh release create "$tag" dist/* \
             --target "${{ github.sha }}" \
-            --title "Quartz 1.0.0 (build ${{ github.run_number }})" \
+            --title "Quartz 1.0.0 (build ${{ github.run_number }}, mihomo $mihomo)" \
             --latest \
             --notes "Quartz 1.0.0 (FlClash v0.9.0 on stock mihomo), built from \`main\` at ${{ github.sha }}. Android APKs for arm64 and armeabi-v7a, the Windows installer and a standalone Windows EXE (\`-portable.exe\`), debug-signed. The in-app updater checks every file against \`SHA256SUMS\`."

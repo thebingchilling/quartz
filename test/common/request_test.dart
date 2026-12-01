@@ -69,7 +69,7 @@ void main() {
     );
   });
 
-  group('latestMihomoTag', () {
+  group('latestReleaseTag', () {
     Request requestAnswering(Map<String, ResponseBody Function()> byHost) {
       return Request()..dio.httpClientAdapter = _HostAdapter(byHost);
     }
@@ -85,7 +85,7 @@ void main() {
         ),
       });
 
-      expect(await request.latestMihomoTag(), 'v1.2.3');
+      expect(await request.latestReleaseTag(mihomoRepository), 'v1.2.3');
     });
 
     test(
@@ -104,7 +104,7 @@ void main() {
           ),
         });
 
-        expect(await request.latestMihomoTag(), 'v1.2.4');
+        expect(await request.latestReleaseTag(mihomoRepository), 'v1.2.4');
       },
     );
 
@@ -115,8 +115,86 @@ void main() {
       });
 
       await expectLater(
-        request.latestMihomoTag(),
+        request.latestReleaseTag(mihomoRepository),
         throwsA(isA<DioException>()),
+      );
+    });
+  });
+
+  group('availableUpdate', () {
+    Request requestAnswering({
+      required String tag,
+      required ResponseBody Function() releaseInfo,
+    }) {
+      final request = Request();
+      request.dio.httpClientAdapter = _HostAdapter({
+        'api.github.com': () => ResponseBody.fromString(
+          jsonEncode({'tag_name': tag}),
+          200,
+          headers: {
+            Headers.contentTypeHeader: [Headers.jsonContentType],
+          },
+        ),
+      });
+      request.updateDio.httpClientAdapter = _HostAdapter({
+        'github.com': releaseInfo,
+      });
+      return request;
+    }
+
+    ResponseBody info(String mihomo) => ResponseBody.fromString(
+      jsonEncode({'build': 70, 'mihomo': mihomo}),
+      200,
+    );
+
+    test('offers a newer build that ships a newer mihomo', () async {
+      final request = requestAnswering(
+        tag: 'quartz-1.0.0-70',
+        releaseInfo: () => info('v1.19.33'),
+      );
+
+      final update = await request.availableUpdate(
+        currentMihomo: 'v1.19.32',
+        build: 66,
+      );
+
+      expect(update?.tag, 'quartz-1.0.0-70');
+      expect(update?.mihomo, 'v1.19.33');
+    });
+
+    test('ignores a newer build on the same mihomo', () async {
+      final request = requestAnswering(
+        tag: 'quartz-1.0.0-70',
+        releaseInfo: () => info('v1.19.32'),
+      );
+
+      expect(
+        await request.availableUpdate(currentMihomo: 'v1.19.32', build: 66),
+        isNull,
+      );
+    });
+
+    test('ignores a build that is not newer', () async {
+      final request = requestAnswering(
+        tag: 'quartz-1.0.0-66',
+        releaseInfo: () => throw StateError('release.json was fetched'),
+      );
+
+      expect(
+        await request.availableUpdate(currentMihomo: 'v1.19.30', build: 66),
+        isNull,
+      );
+    });
+
+    test('ignores a release without release.json', () async {
+      final request = requestAnswering(
+        tag: 'quartz-1.0.0-70',
+        releaseInfo: () => ResponseBody.fromString('Not Found', 404),
+      );
+
+      expect(
+        await request.availableUpdate(currentMihomo: 'v1.19.30', build: 66),
+        isNull,
       );
     });
   });

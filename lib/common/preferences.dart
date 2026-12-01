@@ -36,6 +36,16 @@ class Preferences {
     await preferences?.setInt('version', version);
   }
 
+  Future<String?> getDeclinedUpdate() async {
+    final preferences = await sharedPreferencesCompleter.future;
+    return preferences?.getString(declinedUpdateKey);
+  }
+
+  Future<void> setDeclinedUpdate(String tag) async {
+    final preferences = await sharedPreferencesCompleter.future;
+    await preferences?.setString(declinedUpdateKey, tag);
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await sharedPreferencesCompleter.future;
     await preferences?.setString('sharedState', json.encode(shareState));
