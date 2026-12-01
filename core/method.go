@@ -184,6 +184,7 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	startListenerMethod:            withoutArguments(handleStartListener),
 	stopListenerMethod:             withoutArguments(handleStopListener),
 	getMemoryStatsMethod:           withoutArguments(handleGetMemoryStats),
+	getVersionMethod:               withoutArguments(handleGetVersion),
 	startLogMethod:                 acknowledged(handleStartLog),
 	stopLogMethod:                  acknowledged(handleStopLog),
 	setRequestsWantedMethod:        withArguments(handleSetRequestsWanted),

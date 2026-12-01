@@ -223,7 +223,12 @@ void main() {
   testWidgets('about view shows progress while checking for updates', (
     tester,
   ) async {
-    final container = _containerFor(tester);
+    final container = _containerFor(
+      tester,
+      overrides: [
+        mihomoVersionProvider.overrideWithValue(const AsyncData('v1.19.32')),
+      ],
+    );
     final originalAdapter = request.dio.httpClientAdapter;
     addTearDown(() => request.dio.httpClientAdapter = originalAdapter);
     final adapter = _PendingAdapter();
@@ -237,6 +242,7 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('mihomo v1.19.32'), findsOneWidget);
 
     await tester.tap(find.text('Check for updates'));
     await tester.pump();
@@ -248,7 +254,7 @@ void main() {
 
     adapter.response.complete(
       ResponseBody.fromString(
-        jsonEncode({'tag_name': 'v0.0.0'}),
+        jsonEncode({'tag_name': 'v1.19.32'}),
         200,
         headers: {
           Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -260,7 +266,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.text('The app is already up to date'), findsOneWidget);
+    expect(find.text('mihomo v1.19.32 is the latest release'), findsOneWidget);
     expect(tester.takeException(), null);
   });
 

@@ -39,6 +39,17 @@ int compareVersions(String version1, String version2) {
   return build1.compareTo(build2);
 }
 
+/// Tags such as `v1.19.32`; one that isn't a plain version counts as behind
+/// whenever it differs.
+bool isBehindRelease(String current, String latest) {
+  String bare(String tag) => tag.startsWith('v') ? tag.substring(1) : tag;
+  try {
+    return compareVersions(bare(current), bare(latest)) < 0;
+  } on FormatException {
+    return current != latest;
+  }
+}
+
 const releaseNotesBeginMarker = '<!-- flclash:changelog:begin -->';
 const releaseNotesEndMarker = '<!-- flclash:changelog:end -->';
 

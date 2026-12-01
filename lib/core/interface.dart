@@ -83,6 +83,9 @@ mixin CoreInterface {
 
   FutureOr<CoreMemoryStats?> getMemoryStats();
 
+  /// The mihomo release the Core was built from, such as `v1.19.32`.
+  Future<String?> getVersion();
+
   FutureOr<void> resetTraffic();
 
   FutureOr<void> startLog();
@@ -582,4 +585,8 @@ abstract class CoreHandlerInterface with CoreInterface {
     );
     return data == null ? null : CoreMemoryStats.fromJson(data);
   }
+
+  @override
+  Future<String?> getVersion() =>
+      _invokeMethod<String>(method: CoreMethod.getVersion);
 }

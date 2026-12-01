@@ -165,8 +165,7 @@ class AppTray implements TrayPort {
         ),
       const TrayMenuSeparator(),
       if (isMacOS) ..._buildGroupMenu(trayState: trayState, read: read),
-      if (trayState.isStart) ...[
-      ],
+      if (trayState.isStart) ...[],
       TrayMenuCheckbox(
         label: appLocalizations.autoLaunch,
         checked: trayState.autoLaunch,

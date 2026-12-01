@@ -73,133 +73,42 @@ class CommonAction extends _$CommonAction {
     }
   }
 
-  Future<bool> autoCheckUpdate() async {
-    if (!ref.read(appSettingProvider).autoCheckUpdate) return false;
-    final Map<String, dynamic>? res;
-    try {
-      res = await request.checkForUpdate();
-    } catch (error) {
-      commonPrint.log(
-        'checkForUpdate failed: ${compactError(error)}',
-        logLevel: LogLevel.warning,
-      );
-      return false;
-    }
-    await checkUpdateResultHandle(data: res);
-    return res != null;
-  }
-
-  TextSpan _releaseSpan(BuildContext context, String tagName, String? body) {
-    final textTheme = context.textTheme;
-    final version = parseReleaseChangelog(body);
-    return TextSpan(
-      text: '$tagName \n',
-      style: textTheme.headlineSmall,
-      children: version == null
-          ? [
-              TextSpan(text: '\n', style: textTheme.bodyMedium),
-              for (final submit in parseReleaseBody(body))
-                TextSpan(text: '- $submit \n', style: textTheme.bodyMedium),
-            ]
-          : _changelogSpans(context, version),
-    );
-  }
-
-  List<TextSpan> _changelogSpans(
-    BuildContext context,
-    ChangelogVersion version,
-  ) {
-    final textTheme = context.textTheme;
-    return [
-      for (final group in version.visibleGroups) ...[
-        TextSpan(
-          text:
-              '\n${changelogGroupTitle(currentAppLocalizations, group.type)}\n',
-          style: textTheme.labelLarge?.copyWith(
-            color: group.type == ChangelogType.breaking
-                ? context.colorScheme.error
-                : context.colorScheme.primary,
-          ),
-        ),
-        for (final entry in group.entries)
-          TextSpan(text: '• ${entry.text}\n', style: textTheme.bodyMedium),
-      ],
-    ];
-  }
-
-  /// Downloads this device's file from the release and hands it to the system
-  /// installer; anything it can't install opens the release page instead.
-  Future<void> _installUpdate(Map<String, dynamic> release) async {
-    final portable = Platform.environment[portableExeEnv];
-    final asset = updateAssetFor(
-      release,
-      os: Platform.operatingSystem,
-      dartPlatform: Platform.version,
-      portable: portable != null,
-    );
-    if (asset == null) {
-      await launchUrl(
-        Uri.parse('https://github.com/$repository/releases/latest'),
-      );
-      return;
-    }
-    final file = await globalState.loadingRun(
-      () => downloadUpdate(request.updateDio, release, asset),
+  /// An update ships through the update-mihomo workflow, not the app.
+  Future<void> checkMihomoUpdate() async {
+    final result = await globalState.loadingRun(
+      () async {
+        final current = await ref.read(mihomoVersionProvider.future);
+        if (current == null) {
+          throw MessageException(currentAppLocalizations.mihomoVersionUnknown);
+        }
+        return (current: current, latest: await request.latestMihomoTag());
+      },
       title: currentAppLocalizations.checkUpdate,
       tag: LoadingTag.checkUpdate,
     );
-    if (file == null) return;
-    if (system.isAndroid) {
-      await app?.installApk(file.path);
-    } else if (Platform.isWindows && portable != null) {
-      // The launcher exited after unpacking, so its file is free to replace;
-      // started with afterUpdateArgument, it waits for this instance to exit.
-      await file.copy(portable);
-      await Process.start(portable, const [
-        afterUpdateArgument,
-      ], mode: ProcessStartMode.detached);
-      await ref.read(systemActionProvider.notifier).handleExit();
-    } else if (Platform.isWindows) {
-      // The installer replaces the running files and starts Quartz again.
-      await Process.start(file.path, const [
-        '/SILENT',
-        '/SUPPRESSMSGBOXES',
-        '/NORESTART',
-      ], mode: ProcessStartMode.detached);
-      await ref.read(systemActionProvider.notifier).handleExit();
+    if (result == null) return;
+    final (:current, :latest) = result;
+    if (!isBehindRelease(current, latest)) {
+      await dialogs.showMessage(
+        title: currentAppLocalizations.checkUpdate,
+        message: TextSpan(
+          text: currentAppLocalizations.mihomoUpToDate(current),
+        ),
+      );
+      return;
     }
-  }
-
-  Future<void> checkUpdateResultHandle({
-    Map<String, dynamic>? data,
-    bool isUser = false,
-  }) async {
-    if (data != null) {
-      final context = globalState.navigatorKey.currentContext!;
-      final res = await dialogs.showMessage(
-        title: currentAppLocalizations.discoverNewVersion,
-        message: _releaseSpan(
-          context,
-          data['tag_name'] as String,
-          data['body'] as String?,
+    final open = await dialogs.showMessage(
+      title: currentAppLocalizations.mihomoUpdateAvailable,
+      message: TextSpan(
+        text: currentAppLocalizations.mihomoUpdateAvailableDesc(
+          latest,
+          current,
         ),
-        confirmText: currentAppLocalizations.goDownload,
-        cancelText: isUser ? null : currentAppLocalizations.noLongerRemind,
-      );
-      if (res == true) {
-        unawaited(_installUpdate(data));
-      } else if (!isUser && res == false) {
-        ref
-            .read(appSettingProvider.notifier)
-            .update((state) => state.copyWith(autoCheckUpdate: false));
-      }
-    } else if (isUser) {
-      unawaited(
-        dialogs.showMessage(
-          title: currentAppLocalizations.checkUpdate,
-          message: TextSpan(text: currentAppLocalizations.checkUpdateError),
-        ),
-      );
+      ),
+      confirmText: currentAppLocalizations.openGithub,
+    );
+    if (open == true) {
+      await dialogs.openUrl(mihomoUpdaterUrl, confirm: false);
     }
   }
 }

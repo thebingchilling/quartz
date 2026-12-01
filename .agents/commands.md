@@ -227,10 +227,9 @@ The changelog is derived from Conventional Commits by `tool/changelog.dart` and 
 `CHANGELOG.md` for readers and `changelog.json` for the renderers. See `.agents/rules.md` for the `Changelog:` trailers
 that decide the wording.
 
-The app ships no changelog of its own. `render release` appends the released version as JSON inside an HTML comment
-(`<!-- flclash:changelog:json … -->`), so the release body GitHub already returns to `checkForUpdate` carries the
-notes shown in the update dialog. `parseReleaseChangelog` reads that block and falls back to the English
-bullets when a release predates it.
+The app ships no changelog of its own and, with no in-app updater, no longer shows release notes. `render release`
+still appends the released version as JSON inside an HTML comment (`<!-- flclash:changelog:json … -->`), which
+`parseReleaseChangelog` can read.
 
 ```bash
 dart run tool/changelog.dart verify                  # what CI checks

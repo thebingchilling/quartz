@@ -270,15 +270,19 @@ On Windows, therefore:
   `package:win32` or a plugin.
 - Never enumerate Wi-Fi profiles or networks, credentials, browser data, or the user's folders.
   The connected SSID comes from the `wifi_ssid` plugin, which was there in the clean builds.
-- Never start a downloaded file through an intermediary; the portable EXE restarts after an
-  update through its own launcher's `--after-update`.
+- Never download and start an executable. Quartz has no in-app updater: an update reaches users as
+  a GitHub release, and "Check for updates" only compares the Core's mihomo with upstream's latest
+  release and links to the `update-mihomo` workflow.
 - Before adding Windows code that enumerates anything of the user's or starts processes, weigh how
   it reads to an antivirus engine.
 
 To find what a flagged build added, extract `data/app.so` from the portable EXE's embedded zip in
 two releases and diff their `strings` (ASCII and `-el`); Dart keeps Win32 symbol names and
 literals in the snapshot. A detection name ending in `!ml` is Defender's model guessing, which a
-false-positive report or code signing clears, not a code pattern.
+false-positive report or code signing clears, not a code pattern. Builds 63 to 65 were flagged
+while build 62 was not, although 63's `app.so` was byte-identical to 62's and its native files
+differed only in PE timestamps: a new unsigned hash starts without reputation, so diff the builds
+before blaming a code change.
 
 ## Lifecycle Rules
 

@@ -209,7 +209,6 @@ class Bootstrap {
     unawaited(
       _container.read(profilesActionProvider.notifier).autoUpdateProfiles(),
     );
-    unawaited(_container.read(commonActionProvider.notifier).autoCheckUpdate());
     await _turnIpv6OnOnce();
     await _startAtLogin();
     unawaited(

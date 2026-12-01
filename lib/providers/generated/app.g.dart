@@ -1810,6 +1810,44 @@ abstract class _$CoreStatus extends $Notifier<CoreStatus> {
   }
 }
 
+/// Null while no Core answers.
+
+@ProviderFor(mihomoVersion)
+final mihomoVersionProvider = MihomoVersionProvider._();
+
+/// Null while no Core answers.
+
+final class MihomoVersionProvider
+    extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
+    with $FutureModifier<String?>, $FutureProvider<String?> {
+  /// Null while no Core answers.
+  MihomoVersionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'mihomoVersionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$mihomoVersionHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<String?> create(Ref ref) {
+    return mihomoVersion(ref);
+  }
+}
+
+String _$mihomoVersionHash() => r'7abc96e0366c0a2c462c7be1ba3b46710074a3e0';
+
 @ProviderFor(Query)
 final queryProvider = QueryFamily._();
 

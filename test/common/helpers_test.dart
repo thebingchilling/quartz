@@ -263,6 +263,19 @@ void main() {
     });
   });
 
+  group('isBehindRelease', () {
+    test('compares mihomo tags by version', () {
+      expect(isBehindRelease('v1.19.32', 'v1.19.33'), isTrue);
+      expect(isBehindRelease('v1.19.32', 'v1.19.32'), isFalse);
+      expect(isBehindRelease('v1.20.0', 'v1.19.33'), isFalse);
+    });
+
+    test('treats an unparsable tag as behind only when it differs', () {
+      expect(isBehindRelease('unknown version', 'v1.19.33'), isTrue);
+      expect(isBehindRelease('alpha-abc', 'alpha-abc'), isFalse);
+    });
+  });
+
   group('parseReleaseBody', () {
     test('extracts bullet points', () {
       const body = '- Feature 1\n- Feature 2\n- Bug fix';

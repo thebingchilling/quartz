@@ -13,9 +13,6 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 class Request {
   late final Dio dio;
 
-  /// Never accepts a bad certificate, whatever checkCertificate says: the
-  /// download may go through a third-party proxy node.
-  late final Dio updateDio;
   late final Dio _clashDio;
   String? userAgent;
 
@@ -27,11 +24,6 @@ class Request {
 
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
-    updateDio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
-    updateDio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () =>
-          HttpClient()..badCertificateCallback = (_, _, _) => false,
-    );
     _clashDio = Dio();
     _clashDio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
@@ -121,31 +113,23 @@ class Request {
     return response.data!;
   }
 
-  /// Null when this build is current; throws when GitHub cannot be asked.
-  Future<Map<String, dynamic>?> checkForUpdate() async {
-    final release = await latestRelease();
-    final remoteBuild = releaseBuildNumber(release['tag_name'] as String);
-    final build = int.tryParse(globalState.packageInfo.buildNumber) ?? 0;
-    return remoteBuild != null && remoteBuild > build ? release : null;
-  }
-
-  /// The release page redirect still answers once the hourly API quota is spent.
-  @visibleForTesting
-  Future<Map<String, dynamic>> latestRelease() async {
+  /// The tag of mihomo's latest release. The release page redirect still
+  /// answers once the hourly API quota is spent.
+  Future<String> latestMihomoTag() async {
     try {
       final response = await dio.get<Map<String, dynamic>>(
-        'https://api.github.com/repos/$repository/releases/latest',
+        'https://api.github.com/repos/$mihomoRepository/releases/latest',
         options: Options(responseType: ResponseType.json),
       );
-      return response.data!;
+      return response.data!['tag_name'] as String;
     } on DioException catch (error) {
       commonPrint.log(
-        'latest release API failed: ${compactError(error)}',
+        'latest mihomo release API failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
     }
     final response = await dio.get<void>(
-      'https://github.com/$repository/releases/latest',
+      'https://github.com/$mihomoRepository/releases/latest',
       options: Options(
         followRedirects: false,
         validateStatus: (status) => status != null && status < 400,
@@ -157,7 +141,7 @@ class Request {
     if (tagIndex == 0 || tagIndex >= segments.length) {
       throw FormatException('No release tag in the redirect', location);
     }
-    return {'tag_name': segments[tagIndex]};
+    return segments[tagIndex];
   }
 }
 

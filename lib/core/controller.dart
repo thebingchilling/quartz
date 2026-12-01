@@ -328,6 +328,8 @@ class CoreController {
     return _interface.getMemoryStats();
   }
 
+  Future<String?> getVersion() => _interface.getVersion();
+
   void resetTraffic() {
     _interface.resetTraffic();
   }

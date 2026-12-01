@@ -484,6 +484,13 @@ class _CoreStatus extends _$CoreStatus with AutoDisposeNotifierMixin {
   }
 }
 
+/// Null while no Core answers.
+@Riverpod(keepAlive: true)
+Future<String?> mihomoVersion(Ref ref) async {
+  if (ref.watch(coreStatusProvider) != CoreStatus.connected) return null;
+  return ref.read(coreHandlerProvider).getVersion();
+}
+
 @riverpod
 class Query extends _$Query with AutoDisposeNotifierMixin {
   @override

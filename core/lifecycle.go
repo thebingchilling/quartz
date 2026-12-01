@@ -124,6 +124,10 @@ func scheduleLoadMemoryRelease() {
 
 // HeapIdle still counts spans the runtime has already handed back to the OS,
 // so the retained-but-unused figure subtracts HeapReleased.
+func handleGetVersion() string {
+	return constant.Version
+}
+
 func handleGetMemoryStats() MemoryStats {
 	var stats runtime.MemStats
 	runtime.ReadMemStats(&stats)

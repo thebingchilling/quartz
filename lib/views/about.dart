@@ -10,35 +10,8 @@ import 'package:fl_clash/widgets/scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-@immutable
-class Contributor {
-  final String avatar;
-  final String name;
-
-  const Contributor({required this.avatar, required this.name});
-}
-
 class AboutView extends ConsumerWidget {
   const AboutView({super.key});
-
-  static const _contributors = [
-    Contributor(avatar: 'assets/images/avatar/june2.jpg', name: 'June2'),
-    Contributor(avatar: 'assets/images/avatar/arue.jpg', name: 'Arue'),
-  ];
-
-  Future<void> _checkUpdate(BuildContext context, WidgetRef ref) async {
-    if (ref.read(loadingProvider(LoadingTag.checkUpdate))) return;
-    final commonAction = ref.read(commonActionProvider.notifier);
-    final result = await globalState.loadingRun(
-      () async => (release: await request.checkForUpdate()),
-      title: context.appLocalizations.checkUpdate,
-      tag: LoadingTag.checkUpdate,
-    );
-    if (result == null) return;
-    unawaited(
-      commonAction.checkUpdateResultHandle(data: result.release, isUser: true),
-    );
-  }
 
   Widget _buildLinkItem({
     required Glyph glyph,
@@ -71,8 +44,12 @@ class AboutView extends ConsumerWidget {
         children: [
           _AboutHero(
             isCheckingUpdate: isLoading,
+            mihomoVersion: ref.watch(mihomoVersionProvider).value,
             onCheckUpdate: () {
-              _checkUpdate(context, ref);
+              if (isLoading) return;
+              unawaited(
+                ref.read(commonActionProvider.notifier).checkMihomoUpdate(),
+              );
             },
             onEnterDeveloperMode: () {
               ref
@@ -97,8 +74,8 @@ class AboutView extends ConsumerWidget {
               _buildLinkItem(
                 glyph: AppGlyphs.cpu,
                 title: appLocalizations.core,
-                url: 'https://github.com/MetaCubeX/mihomo',
-                label: 'github.com/MetaCubeX/mihomo',
+                url: 'https://github.com/$mihomoRepository',
+                label: 'github.com/$mihomoRepository',
               ),
               _buildLinkItem(
                 glyph: AppGlyphs.code,
@@ -106,19 +83,6 @@ class AboutView extends ConsumerWidget {
                 url: 'https://github.com/chen08209/FlClash',
                 label: 'github.com/chen08209/FlClash',
               ),
-            ],
-          ),
-          generateSectionV3(
-            title: appLocalizations.otherContributors,
-            items: [
-              for (final contributor in _contributors)
-                ListItem(
-                  leading: CircleAvatar(
-                    foregroundImage: AssetImage(contributor.avatar),
-                  ),
-                  title: Text(contributor.name),
-                  subtitle: Text(appLocalizations.appIconDesign),
-                ),
             ],
           ),
         ],
@@ -129,11 +93,13 @@ class AboutView extends ConsumerWidget {
 
 class _AboutHero extends StatelessWidget {
   final bool isCheckingUpdate;
+  final String? mihomoVersion;
   final VoidCallback onCheckUpdate;
   final VoidCallback onEnterDeveloperMode;
 
   const _AboutHero({
     required this.isCheckingUpdate,
+    required this.mihomoVersion,
     required this.onCheckUpdate,
     required this.onEnterDeveloperMode,
   });
@@ -181,10 +147,14 @@ class _AboutHero extends StatelessWidget {
             alignment: WrapAlignment.center,
             children: [
               _Pill(
-                label:
-                    'v${globalState.packageInfo.version} (${globalState.packageInfo.buildNumber})',
+                label: 'v${globalState.packageInfo.version}',
                 color: colorScheme.primary,
                 foregroundColor: colorScheme.onPrimary,
+              ),
+              _Pill(
+                label: 'mihomo ${mihomoVersion ?? '—'}',
+                color: colorScheme.secondaryContainer,
+                foregroundColor: colorScheme.onSecondaryContainer,
               ),
               _Pill(
                 label: 'GPL-3.0',

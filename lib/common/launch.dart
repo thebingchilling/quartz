@@ -6,7 +6,7 @@ import 'package:launch_at_startup/launch_at_startup.dart';
 
 import 'constant.dart';
 import 'system.dart';
-import 'updater.dart';
+import 'portable.dart';
 
 /// Passed by the login entry, so a start at login opens straight to the tray.
 const autostartArgument = '--autostart';

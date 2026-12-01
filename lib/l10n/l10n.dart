@@ -505,16 +505,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Auto check for updates`
-  String get autoCheckUpdate {
-    return Intl.message(
-      'Auto check for updates',
-      name: 'autoCheckUpdate',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Verify TLS certificates`
   String get checkCertificate {
     return Intl.message(
@@ -1125,6 +1115,51 @@ class AppLocalizations {
     );
   }
 
+  /// `mihomo {version} is the latest release`
+  String mihomoUpToDate(Object version) {
+    return Intl.message(
+      'mihomo $version is the latest release',
+      name: 'mihomoUpToDate',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `mihomo update available`
+  String get mihomoUpdateAvailable {
+    return Intl.message(
+      'mihomo update available',
+      name: 'mihomoUpdateAvailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `mihomo {latest} is out; Quartz runs {current}. Run the mihomo updater on GitHub to build it into the next release.`
+  String mihomoUpdateAvailableDesc(Object latest, Object current) {
+    return Intl.message(
+      'mihomo $latest is out; Quartz runs $current. Run the mihomo updater on GitHub to build it into the next release.',
+      name: 'mihomoUpdateAvailableDesc',
+      desc: '',
+      args: [latest, current],
+    );
+  }
+
+  /// `The core did not report its mihomo version. Connect the core and try again.`
+  String get mihomoVersionUnknown {
+    return Intl.message(
+      'The core did not report its mihomo version. Connect the core and try again.',
+      name: 'mihomoVersionUnknown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open GitHub`
+  String get openGithub {
+    return Intl.message('Open GitHub', name: 'openGithub', desc: '', args: []);
+  }
+
   /// `Check for updates`
   String get checkUpdate {
     return Intl.message(
@@ -1133,31 +1168,6 @@ class AppLocalizations {
       desc: '',
       args: [],
     );
-  }
-
-  /// `New version found`
-  String get discoverNewVersion {
-    return Intl.message(
-      'New version found',
-      name: 'discoverNewVersion',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `The app is already up to date`
-  String get checkUpdateError {
-    return Intl.message(
-      'The app is already up to date',
-      name: 'checkUpdateError',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Download`
-  String get goDownload {
-    return Intl.message('Download', name: 'goDownload', desc: '', args: []);
   }
 
   /// `Unknown`
@@ -1480,26 +1490,6 @@ class AppLocalizations {
     return Intl.message(
       'External link',
       name: 'externalLink',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Other contributors`
-  String get otherContributors {
-    return Intl.message(
-      'Other contributors',
-      name: 'otherContributors',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `App icon design`
-  String get appIconDesign {
-    return Intl.message(
-      'App icon design',
-      name: 'appIconDesign',
       desc: '',
       args: [],
     );
@@ -4512,16 +4502,6 @@ class AppLocalizations {
       name: 'minutesAgoShort',
       desc: '',
       args: [count],
-    );
-  }
-
-  /// `Don't remind me again`
-  String get noLongerRemind {
-    return Intl.message(
-      'Don\'t remind me again',
-      name: 'noLongerRemind',
-      desc: '',
-      args: [],
     );
   }
 

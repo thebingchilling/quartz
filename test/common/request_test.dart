@@ -69,7 +69,7 @@ void main() {
     );
   });
 
-  group('latestRelease', () {
+  group('latestMihomoTag', () {
     Request requestAnswering(Map<String, ResponseBody Function()> byHost) {
       return Request()..dio.httpClientAdapter = _HostAdapter(byHost);
     }
@@ -85,10 +85,7 @@ void main() {
         ),
       });
 
-      expect(await request.latestRelease(), {
-        'tag_name': 'v1.2.3',
-        'body': 'notes',
-      });
+      expect(await request.latestMihomoTag(), 'v1.2.3');
     });
 
     test(
@@ -101,13 +98,13 @@ void main() {
             302,
             headers: {
               HttpHeaders.locationHeader: [
-                'https://github.com/owner/repo/releases/tag/v1.2.4',
+                'https://github.com/MetaCubeX/mihomo/releases/tag/v1.2.4',
               ],
             },
           ),
         });
 
-        expect(await request.latestRelease(), {'tag_name': 'v1.2.4'});
+        expect(await request.latestMihomoTag(), 'v1.2.4');
       },
     );
 
@@ -117,7 +114,10 @@ void main() {
         'github.com': () => ResponseBody.fromString('', 503),
       });
 
-      await expectLater(request.latestRelease(), throwsA(isA<DioException>()));
+      await expectLater(
+        request.latestMihomoTag(),
+        throwsA(isA<DioException>()),
+      );
     });
   });
 
