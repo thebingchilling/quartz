@@ -976,6 +976,14 @@
       }
     }
   },
+  "windscribeLoad": "负载 {load}%",
+  "@windscribeLoad": {
+    "placeholders": {
+      "load": {
+        "type": "int"
+      }
+    }
+  },
   "windscribeLocationsEmpty": "更新服务器列表后即可选择位置。",
   "dashboardWidth": "宽度",
   "dashboardHeight": "高度（行）",

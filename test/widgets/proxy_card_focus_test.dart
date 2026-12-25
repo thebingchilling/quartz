@@ -1,4 +1,6 @@
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/windscribe/windscribe.dart';
+import 'package:fl_clash/features/windscribe/windscribe_store.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -34,6 +36,7 @@ void main() {
       overrides: [
         profilesProvider.overrideWith(TestProfiles.new),
         proxiesActionProvider.overrideWith(_RecordingProxiesAction.new),
+        windscribeNodesProvider.overrideWithValue(const {}),
         delayDataSourceProvider.overrideWithBuild(
           (_, _) => {
             _testUrl: {'proxy 0': 123, 'proxy 1': 456},
@@ -146,4 +149,40 @@ void main() {
 
     expect(_RecordingProxiesAction.tested, ['proxy 0']);
   });
+
+  for (final type in ProxyCardType.values) {
+    testWidgets(
+      'a Windscribe ${type.name} card shows load and a 10 Gbps link',
+      (tester) async {
+        WindscribeServer server(double usage, int linkSpeed) =>
+            WindscribeServer(
+              country: 'New Zealand',
+              countryCode: 'NZ',
+              name: 'Auckland',
+              datacenterId: 1,
+              iata: 'AKL',
+              premium: true,
+              usage: usage,
+              linkSpeed: linkSpeed,
+            );
+        container.updateOverrides([
+          profilesProvider.overrideWith(TestProfiles.new),
+          proxiesActionProvider.overrideWith(_RecordingProxiesAction.new),
+          windscribeNodesProvider.overrideWithValue({
+            'proxy 0': server(4.1, 10000),
+            'proxy 1': server(37.25, 1000),
+          }),
+          delayDataSourceProvider.overrideWithBuild((_, _) => {}),
+        ]);
+        await pumpCards(tester, type);
+
+        Finder shown(String text) =>
+            find.textContaining(text, findRichText: true);
+        expect(shown('4% load · 10 Gbps'), findsOneWidget);
+        expect(shown('37% load'), findsOneWidget);
+        expect(shown('10 Gbps'), findsOneWidget);
+        expect(shown('Shadowsocks'), findsNothing);
+      },
+    );
+  }
 }

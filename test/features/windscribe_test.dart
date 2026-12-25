@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/node_summary.dart';
 import 'package:fl_clash/common/yaml.dart';
+import 'package:fl_clash/features/auto_tunnel/auto_tunnel.dart';
 import 'package:fl_clash/features/windscribe/windscribe.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,6 +20,7 @@ final _status = {
             'iata_code': 'ADL',
             'name': 'Adelaide - Lofty',
             'usage': 5.5,
+            'link_speed': '10000',
             'is_premium': 0,
           },
           {
@@ -109,7 +111,7 @@ void main() {
     expect(yaml, contains('port: 8080'));
     expect(yaml, contains('-----BEGIN CERTIFICATE-----'));
     expect(yaml, contains('-----BEGIN OpenVPN Static key V1-----'));
-    expect(yaml, contains('proxies: ["AU Adelaide - Lofty"]'));
+    expect(yaml, contains('proxies: ["Adelaide - Lofty"]'));
     expect(yaml, contains('server: adl-354.whiskergalaxy.com'));
     expect(yaml, isNot(contains('tia-283')));
     expect(yaml, isNot(contains('akl-99')));
@@ -140,5 +142,31 @@ void main() {
     ];
     expect(restored.map((s) => s.host), servers.map((s) => s.host));
     expect(windscribeCountries(restored).first, 'New Zealand');
+    expect(restored.map((s) => s.isTenGigabit), [false, true, false]);
+    expect(restored[1].usage, 5.5);
+  });
+
+  test('picks saved with a country code follow the rename', () {
+    final renames = windscribeRenames(WindscribeApi.parseServers(_status));
+    expect(renames['NZ Auckland - Hauraki'], 'Auckland - Hauraki');
+    const old = 'NZ Auckland - Hauraki';
+    const settings = AutoTunnelSettings(
+      rules: [
+        AutoTunnelRule(
+          id: 'a',
+          target: TunnelTarget(profileId: 1, group: 'windscribe', proxy: old),
+          endTarget: TunnelTarget(
+            profileId: 2,
+            group: 'windscribe',
+            proxy: old,
+          ),
+        ),
+        AutoTunnelRule(id: 'b', target: TunnelTarget(profileId: 1)),
+      ],
+    );
+    final rules = settings.renameProxies(1, 'windscribe', renames).rules;
+    expect(rules.first.target?.proxy, 'Auckland - Hauraki');
+    expect(rules.first.endTarget?.proxy, old);
+    expect(rules.last.target, const TunnelTarget(profileId: 1));
   });
 }

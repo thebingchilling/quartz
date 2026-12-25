@@ -90,7 +90,9 @@ Dropped (VPN-only use doesn't need them):
   generator. The page picks one location (New Zealand first); the profile then holds only that
   country's servers in its one Windscribe group, so the proxies page offers just those. The page
   lists updating the server list, protocol and port first, then the locations, with the
-  credentials last; on the proxies page a bar has buttons to refresh the server list and change
+  credentials last; each node shows its load from that list, and "10 Gbps" when its link is that
+  fast, with no country code in its name. Load stays out of the profile, whose every change
+  reconnects. On the proxies page a bar has buttons to refresh the server list and change
   protocol or port (a rewrite from the saved list, no download) above the country. The list
   refreshes at startup when it is over 24 hours old, or by hand.
 - **No excess logins (standing rule):** nothing contacts Windscribe or WARP on its own beyond

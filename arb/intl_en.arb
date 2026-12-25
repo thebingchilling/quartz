@@ -993,6 +993,14 @@
       }
     }
   },
+  "windscribeLoad": "{load}% load",
+  "@windscribeLoad": {
+    "placeholders": {
+      "load": {
+        "type": "int"
+      }
+    }
+  },
   "windscribeLocationsEmpty": "Update the server list to choose a location.",
   "dashboardWidth": "Width",
   "dashboardHeight": "Height (rows)",

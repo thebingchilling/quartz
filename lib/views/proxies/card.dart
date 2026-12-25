@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/windscribe/windscribe_store.dart';
 import 'package:fl_clash/icons/icons.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -32,6 +33,19 @@ void selectGroupProxy(
     currentAppLocalizations.notSelectedTip,
     level: MessageLevel.warning,
   );
+}
+
+/// A Windscribe server's load, and its link when that is 10 Gbps; for any
+/// other proxy its [proxyDescProvider] line.
+String _descOf(BuildContext context, WidgetRef ref, Proxy proxy) {
+  final server = ref.watch(
+    windscribeNodesProvider.select((nodes) => nodes[proxy.name]),
+  );
+  if (server == null) return ref.watch(proxyDescProvider(proxy));
+  return [
+    context.appLocalizations.windscribeLoad(server.usage.round()),
+    if (server.isTenGigabit) '10 Gbps',
+  ].join(' · ');
 }
 
 class ProxyCard extends ConsumerWidget {
@@ -131,7 +145,7 @@ class ProxyCard extends ConsumerWidget {
                           flex: 1,
                           child: TooltipText(
                             text: Text(
-                              ref.watch(proxyDescProvider(proxy)),
+                              _descOf(context, ref, proxy),
                               maxLines: proxyDescLines,
                               style: context.textTheme.bodySmall?.copyWith(
                                 overflow: TextOverflow.ellipsis,
@@ -321,7 +335,7 @@ class _ProxyDesc extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final desc = ref.watch(proxyDescProvider(proxy));
+    final desc = _descOf(context, ref, proxy);
     return EmojiText(
       desc,
       maxLines: proxyDescLines,

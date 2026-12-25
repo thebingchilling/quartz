@@ -13,6 +13,7 @@ class WindscribeServer {
     required this.iata,
     required this.premium,
     required this.usage,
+    this.linkSpeed,
   });
 
   final String country;
@@ -24,11 +25,15 @@ class WindscribeServer {
   final String iata;
   final bool premium;
 
+  /// The load in percent.
   final double usage;
 
-  String get host => '${iata.toLowerCase()}-$datacenterId.whiskergalaxy.com';
+  /// In Mbps; null only in lists saved before it was kept.
+  final int? linkSpeed;
 
-  String get label => '$countryCode $name';
+  bool get isTenGigabit => linkSpeed == 10000;
+
+  String get host => '${iata.toLowerCase()}-$datacenterId.whiskergalaxy.com';
 
   Map<String, dynamic> toJson() => {
     'country': country,
@@ -38,6 +43,7 @@ class WindscribeServer {
     'iata': iata,
     'premium': premium,
     'usage': usage,
+    'linkSpeed': linkSpeed,
   };
 
   static WindscribeServer? fromJson(Object? json) {
@@ -53,26 +59,34 @@ class WindscribeServer {
       iata: iata,
       premium: json['premium'] == true,
       usage: (json['usage'] as num?)?.toDouble() ?? 0,
+      linkSpeed: json['linkSpeed'] as int?,
     );
   }
 }
 
-/// Each server with the proxy name it has in the profile; a label two
+/// Each server with the proxy name it has in the profile; a name two
 /// servers share gets a number.
 List<(WindscribeServer, String)> windscribeProxyNames(
   List<WindscribeServer> servers,
 ) {
   final seen = <String>{};
-  String unique(String label) {
-    var name = label;
+  String unique(String base) {
+    var name = base;
     for (var n = 2; !seen.add(name); n++) {
-      name = '$label $n';
+      name = '$base $n';
     }
     return name;
   }
 
-  return [for (final server in servers) (server, unique(server.label))];
+  return [for (final server in servers) (server, unique(server.name))];
 }
+
+/// Today's proxy name by the one with a country code in front, e.g.
+/// "NZ Auckland - Hauraki", which saved picks may still hold.
+Map<String, String> windscribeRenames(List<WindscribeServer> servers) => {
+  for (final (server, name) in windscribeProxyNames(servers))
+    '${server.countryCode} $name': name,
+};
 
 /// Countries in the order the profile and the location list show them.
 List<String> windscribeCountries(List<WindscribeServer> servers) => {
@@ -139,6 +153,7 @@ class WindscribeApi {
             iata: iata,
             premium: pop['is_premium'] == 1,
             usage: (pop['usage'] as num?)?.toDouble() ?? 0,
+            linkSpeed: int.tryParse('${pop['link_speed']}') ?? 0,
           ),
         );
       }

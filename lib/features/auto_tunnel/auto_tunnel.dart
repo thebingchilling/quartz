@@ -281,6 +281,31 @@ class AutoTunnelSettings {
         : [...rules, rule],
   );
 
+  /// Points targets in [profileId]'s [group] at their proxies' new names.
+  AutoTunnelSettings renameProxies(
+    int profileId,
+    String group,
+    Map<String, String> renames,
+  ) {
+    TunnelTarget? renamed(TunnelTarget? target) =>
+        target?.profileId == profileId && target?.group == group
+        ? TunnelTarget(
+            profileId: profileId,
+            group: group,
+            proxy: renames[target!.proxy] ?? target.proxy,
+          )
+        : target;
+    return copyWith(
+      rules: [
+        for (final rule in rules)
+          rule.copyWith(
+            target: () => renamed(rule.target),
+            endTarget: () => renamed(rule.endTarget),
+          ),
+      ],
+    );
+  }
+
   AutoTunnelSettings removeRule(String id) => copyWith(
     rules: [
       for (final r in rules)

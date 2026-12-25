@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/features/auto_tunnel/auto_tunnel.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter/services.dart';
@@ -100,6 +101,16 @@ final windscribeProfileActiveProvider = Provider<bool>((ref) {
   return profileId != null && profileId == ref.watch(currentProfileIdProvider);
 });
 
+/// The running Windscribe profile's servers by proxy name; empty while another
+/// profile runs.
+final windscribeNodesProvider = Provider<Map<String, WindscribeServer>>((ref) {
+  if (!ref.watch(windscribeProfileActiveProvider)) return const {};
+  final servers = ref.watch(windscribeProvider.select((s) => s.servers));
+  return {
+    for (final (server, name) in windscribeProxyNames(servers)) name: server,
+  };
+});
+
 final windscribeProvider =
     NotifierProvider<WindscribeNotifier, WindscribeSettings>(
       WindscribeNotifier.new,
@@ -194,6 +205,7 @@ class WindscribeNotifier extends Notifier<WindscribeSettings> {
     final existing = settings.profileId == null
         ? null
         : ref.read(profilesProvider).getProfile(settings.profileId!);
+    final renames = windscribeRenames(servers);
     // Every apply reconnects, which is a fresh login to Windscribe.
     final unchanged =
         existing != null &&
@@ -201,7 +213,10 @@ class WindscribeNotifier extends Notifier<WindscribeSettings> {
         await _holds(existing, yaml);
     final profile = unchanged
         ? existing
-        : await (existing?.copyWith(label: label) ??
+        : await (existing?.copyWith(
+                    label: label,
+                    selectedMap: _renamedPick(existing.selectedMap, renames),
+                  ) ??
                   Profile.normal(label: label))
               .saveFile(
                 Uint8List.fromList(utf8.encode(yaml)),
@@ -213,6 +228,7 @@ class WindscribeNotifier extends Notifier<WindscribeSettings> {
     } else if (!unchanged) {
       ref.read(profilesActionProvider.notifier).setProfileAndAutoApply(profile);
     }
+    await _renameAutoTunnelTargets(profile.id, renames);
     await update(
       (state) => state.copyWith(
         profileId: profile.id,
@@ -222,6 +238,35 @@ class WindscribeNotifier extends Notifier<WindscribeSettings> {
         country: selected,
       ),
     );
+  }
+
+  Map<String, String> _renamedPick(
+    Map<String, String> selectedMap,
+    Map<String, String> renames,
+  ) {
+    final renamed = renames[selectedMap[windscribeGroupName]];
+    return renamed == null
+        ? selectedMap
+        : {...selectedMap, windscribeGroupName: renamed};
+  }
+
+  Future<void> _renameAutoTunnelTargets(
+    int profileId,
+    Map<String, String> renames,
+  ) async {
+    final targets = ref.read(autoTunnelProvider).targets;
+    if (!targets.any(
+      (target) =>
+          target.profileId == profileId && renames.containsKey(target.proxy),
+    )) {
+      return;
+    }
+    await ref
+        .read(autoTunnelProvider.notifier)
+        .update(
+          (state) =>
+              state.renameProxies(profileId, windscribeGroupName, renames),
+        );
   }
 
   Future<bool> _holds(Profile profile, String yaml) async {
@@ -250,7 +295,10 @@ class WindscribeNotifier extends Notifier<WindscribeSettings> {
       }
       return;
     }
-    if (updated != null && DateTime.now().difference(updated) < staleAfter) {
+    final lacksSpeeds = state.servers.any((s) => s.linkSpeed == null);
+    if (!lacksSpeeds &&
+        updated != null &&
+        DateTime.now().difference(updated) < staleAfter) {
       return;
     }
     try {

@@ -212,14 +212,16 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m77(count) =>
       "${Intl.plural(count, one: '1 day left', other: '${count} days left')}";
 
-  static String m78(count) => "${count} servers";
+  static String m78(load) => "${load}% load";
 
-  static String m79(count, date) => "${count} servers · updated ${date}";
+  static String m79(count) => "${count} servers";
 
-  static String m80(count) =>
+  static String m80(count, date) => "${count} servers · updated ${date}";
+
+  static String m81(count) =>
       "${Intl.plural(count, one: '1 year ago', other: '${count} years ago')}";
 
-  static String m81(count) => "${Intl.plural(count, other: '${count}y ago')}";
+  static String m82(count) => "${Intl.plural(count, other: '${count}y ago')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1960,6 +1962,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "windscribeListDesc": MessageLookupByLibrary.simpleMessage(
       "The list updates when Quartz starts if it\'s over 24 hours old, or whenever you update it.",
     ),
+    "windscribeLoad": m78,
     "windscribeLocations": MessageLookupByLibrary.simpleMessage("Locations"),
     "windscribeLocationsEmpty": MessageLookupByLibrary.simpleMessage(
       "Update the server list to choose a location.",
@@ -1976,8 +1979,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "windscribeProtocol": MessageLookupByLibrary.simpleMessage("Protocol"),
     "windscribeRefresh": MessageLookupByLibrary.simpleMessage("Refresh"),
     "windscribeSave": MessageLookupByLibrary.simpleMessage("Save"),
-    "windscribeServerCount": m78,
-    "windscribeStatus": m79,
+    "windscribeServerCount": m79,
+    "windscribeStatus": m80,
     "windscribeUpdate": MessageLookupByLibrary.simpleMessage(
       "Update server list",
     ),
@@ -1988,8 +1991,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "Write to system also sets the system clock; Android ignores it.",
     ),
-    "yearsAgo": m80,
-    "yearsAgoShort": m81,
+    "yearsAgo": m81,
+    "yearsAgoShort": m82,
     "yes": MessageLookupByLibrary.simpleMessage("Yes"),
     "zhCN": MessageLookupByLibrary.simpleMessage("Simplified Chinese"),
   };

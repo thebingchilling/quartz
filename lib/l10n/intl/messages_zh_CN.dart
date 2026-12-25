@@ -187,13 +187,15 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m77(count) => "剩余 ${count} 天";
 
-  static String m78(count) => "${count} 个服务器";
+  static String m78(load) => "负载 ${load}%";
 
-  static String m79(count, date) => "${count} 台服务器 · 更新于 ${date}";
+  static String m79(count) => "${count} 个服务器";
 
-  static String m80(count) => "${count} 年前";
+  static String m80(count, date) => "${count} 台服务器 · 更新于 ${date}";
 
   static String m81(count) => "${count} 年前";
+
+  static String m82(count) => "${count} 年前";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -1523,6 +1525,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "windscribeListDesc": MessageLookupByLibrary.simpleMessage(
       "Quartz 启动时，如果列表超过 24 小时会自动更新；也可以随时手动更新。",
     ),
+    "windscribeLoad": m78,
     "windscribeLocations": MessageLookupByLibrary.simpleMessage("位置"),
     "windscribeLocationsEmpty": MessageLookupByLibrary.simpleMessage(
       "更新服务器列表后即可选择位置。",
@@ -1535,16 +1538,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "windscribeProtocol": MessageLookupByLibrary.simpleMessage("协议"),
     "windscribeRefresh": MessageLookupByLibrary.simpleMessage("刷新"),
     "windscribeSave": MessageLookupByLibrary.simpleMessage("保存"),
-    "windscribeServerCount": m78,
-    "windscribeStatus": m79,
+    "windscribeServerCount": m79,
+    "windscribeStatus": m80,
     "windscribeUpdate": MessageLookupByLibrary.simpleMessage("更新服务器列表"),
     "windscribeUsername": MessageLookupByLibrary.simpleMessage("OpenVPN 用户名"),
     "writeToSystem": MessageLookupByLibrary.simpleMessage("写入系统"),
     "writeToSystemDesc": MessageLookupByLibrary.simpleMessage(
       "写入系统会同时设置系统时钟，Android 上不生效。",
     ),
-    "yearsAgo": m80,
-    "yearsAgoShort": m81,
+    "yearsAgo": m81,
+    "yearsAgoShort": m82,
     "yes": MessageLookupByLibrary.simpleMessage("是"),
     "zhCN": MessageLookupByLibrary.simpleMessage("中文简体"),
   };

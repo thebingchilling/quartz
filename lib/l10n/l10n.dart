@@ -8119,6 +8119,16 @@ class AppLocalizations {
     );
   }
 
+  /// `{load}% load`
+  String windscribeLoad(int load) {
+    return Intl.message(
+      '$load% load',
+      name: 'windscribeLoad',
+      desc: '',
+      args: [load],
+    );
+  }
+
   /// `Update the server list to choose a location.`
   String get windscribeLocationsEmpty {
     return Intl.message(
