@@ -295,7 +295,7 @@ class WindscribeNotifier extends Notifier<WindscribeSettings> {
       }
       return;
     }
-    final lacksSpeeds = state.servers.any((s) => s.linkSpeed == null);
+    final lacksSpeeds = state.servers.any((s) => s.linkMbps == null);
     if (!lacksSpeeds &&
         updated != null &&
         DateTime.now().difference(updated) < staleAfter) {

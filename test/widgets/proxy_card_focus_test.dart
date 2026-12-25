@@ -154,17 +154,16 @@ void main() {
     testWidgets(
       'a Windscribe ${type.name} card shows load and a 10 Gbps link',
       (tester) async {
-        WindscribeServer server(double usage, int linkSpeed) =>
-            WindscribeServer(
-              country: 'New Zealand',
-              countryCode: 'NZ',
-              name: 'Auckland',
-              datacenterId: 1,
-              iata: 'AKL',
-              premium: true,
-              usage: usage,
-              linkSpeed: linkSpeed,
-            );
+        WindscribeServer server(double usage, int linkMbps) => WindscribeServer(
+          country: 'New Zealand',
+          countryCode: 'NZ',
+          name: 'Auckland',
+          datacenterId: 1,
+          iata: 'AKL',
+          premium: true,
+          usage: usage,
+          linkMbps: linkMbps,
+        );
         container.updateOverrides([
           profilesProvider.overrideWith(TestProfiles.new),
           proxiesActionProvider.overrideWith(_RecordingProxiesAction.new),
