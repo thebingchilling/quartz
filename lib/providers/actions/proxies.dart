@@ -345,16 +345,6 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(sortNumProvider.notifier).add();
   }
 
-  /// Tests only the node [groupName] sends traffic through.
-  Future<void> delayTestSelected(String groupName) async {
-    final group = ref.read(groupsProvider).getGroup(groupName);
-    final selected = ref.read(selectedProxyNameProvider(groupName));
-    final proxy = group?.all.firstWhereOrNull(
-      (proxy) => proxy.name == selected.takeFirstValid([group.now]),
-    );
-    if (proxy != null) await proxyDelayTest(proxy, group?.testUrl);
-  }
-
   /// Pings the servers of [country], or of every one, whichever profile runs.
   Future<void> pingWindscribe({String? country}) async {
     final testUrl = ref.read(realTestUrlProvider());

@@ -260,7 +260,6 @@ class WindscribeCountryItem extends ConsumerWidget {
         [
           l.windscribeServerCount(country.count),
           if (country.ping case final ping?) '$ping ms',
-          if (country.distance case final distance?) distanceText(distance),
         ].join(' · '),
       ),
       trailing: Row(

@@ -1020,8 +1020,6 @@
   "autoTunnelNoWifiDesc": "允许位置权限以便 Quartz 查看附近的网络，或在上方输入名称。",
   "killSwitch": "断网保护",
   "killSwitchDesc": "连接意外断开时，在 Quartz 重新连接期间阻止上网。手动断开不会阻止。",
-  "delayTestSelected": "测试",
-  "delayTestAll": "全部",
   "pin": "置顶",
   "unpin": "取消置顶",
   "windscribeFastestFirst": "最快优先"

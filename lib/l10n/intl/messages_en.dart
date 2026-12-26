@@ -658,8 +658,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "delay": MessageLookupByLibrary.simpleMessage("Delay"),
     "delayFailed": MessageLookupByLibrary.simpleMessage("Failed"),
     "delayTest": MessageLookupByLibrary.simpleMessage("Delay test"),
-    "delayTestAll": MessageLookupByLibrary.simpleMessage("All"),
-    "delayTestSelected": MessageLookupByLibrary.simpleMessage("Test"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
     "deleteMultipTip": m20,
     "deleteTip": m21,

@@ -24,11 +24,6 @@ class _RecordingProxiesAction extends ProxiesAction {
   }
 
   @override
-  Future<void> delayTestSelected(String groupName) async {
-    calls.add('selected $groupName');
-  }
-
-  @override
   Future<void> delayTestPageGroup(
     String groupName, {
     bool matchSearch = true,
@@ -152,28 +147,16 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Test covers the selected node and All the group', (
-    tester,
-  ) async {
+  testWidgets('one button tests the whole group', (tester) async {
     await pumpPage(tester, const ProxiesView());
 
-    Size buttonSize(String label) => tester.getSize(
-      find.ancestor(
-        of: find.text(label),
-        matching: find.byType(FloatingActionButton),
-      ),
-    );
-    expect(buttonSize('Test').height, 56);
-    expect(buttonSize('All'), const Size.square(48));
-
-    await tester.tap(find.text('Test'));
-    await tester.tap(find.text('All'));
+    expect(find.byType(FloatingActionButton), findsOneWidget);
+    await tester.tap(find.byType(FloatingActionButton));
     await tester.pump();
 
-    expect(_RecordingProxiesAction.calls, ['selected G', 'all G']);
     expect(
-      tester.getCenter(find.text('Test')).dx,
-      greaterThan(tester.getCenter(find.text('All')).dx),
+      _RecordingProxiesAction.calls.where((call) => !call.startsWith('ping')),
+      ['all G'],
     );
     await tester.pumpWidget(const SizedBox.shrink());
   });

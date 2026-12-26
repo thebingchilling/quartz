@@ -1,9 +1,7 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:dio/dio.dart';
 
-import 'windscribe_airports.dart';
 import 'windscribe_keys.dart';
 
 class WindscribeServer {
@@ -16,7 +14,6 @@ class WindscribeServer {
     required this.premium,
     required this.usage,
     this.linkMbps,
-    this.physical = true,
   });
 
   final String country;
@@ -32,13 +29,7 @@ class WindscribeServer {
 
   final int? linkMbps;
 
-  final bool physical;
-
   bool get isBusy => usage >= 80;
-
-  (double, double)? get position => physical
-      ? windscribeCities[name.split(' - ').first] ?? windscribeAirports[iata]
-      : null;
 
   bool get isTenGigabit => linkMbps == 10000;
 
@@ -53,7 +44,6 @@ class WindscribeServer {
     'premium': premium,
     'usage': usage,
     'linkMbps': linkMbps,
-    'physical': physical,
   };
 
   static WindscribeServer? fromJson(Object? json) {
@@ -70,7 +60,6 @@ class WindscribeServer {
       premium: json['premium'] == true,
       usage: (json['usage'] as num?)?.toDouble() ?? 0,
       linkMbps: json['linkMbps'] as int?,
-      physical: json['physical'] != false,
     );
   }
 }
@@ -104,22 +93,6 @@ List<String> windscribeCountries(
 ]) {
   final countries = {for (final server in servers) server.country};
   return {...pinned.where(countries.contains), ...countries}.toList();
-}
-
-/// Rounded to 10 km: a server's position is only its city's airport.
-int windscribeDistanceKm((double, double) from, (double, double) to) {
-  const radians = pi / 180;
-  final (fromLatitude, fromLongitude) = from;
-  final (toLatitude, toLongitude) = to;
-  final latitude = sin((toLatitude - fromLatitude) * radians / 2);
-  final longitude = sin((toLongitude - fromLongitude) * radians / 2);
-  final chord =
-      latitude * latitude +
-      cos(fromLatitude * radians) *
-          cos(toLatitude * radians) *
-          longitude *
-          longitude;
-  return (12742 * asin(sqrt(min(chord, 1))) / 10).round() * 10;
 }
 
 enum WindscribeProto {
@@ -181,7 +154,6 @@ class WindscribeApi {
             premium: pop['is_premium'] == 1,
             usage: (pop['usage'] as num?)?.toDouble() ?? 0,
             linkMbps: int.tryParse('${pop['link_speed']}') ?? 0,
-            physical: pop['is_physical'] != 0,
           ),
         );
       }

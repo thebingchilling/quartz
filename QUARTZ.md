@@ -92,13 +92,10 @@ Dropped (VPN-only use doesn't need them):
   country's servers in its one Windscribe group, so the proxies page offers just those. The page
   lists updating the server list, protocol and port first, then the locations, with the
   credentials last; each node shows its load from that list as a ring, "10G" when its link is that
-  fast, its ping and its distance, with no country code in its name. The ping is a TCP handshake
+  fast, and its ping, with no country code in its name. The ping is a TCP handshake
   with the server's port 443 timed by the Core (`core/ping.go`) on the path it reaches VPN servers
   by, so outside a running tunnel and without a login; it stands in for the delay test on these
-  nodes. The distance runs from where the network card's last lookup without a tunnel placed the
-  connection (`directPositionProvider`: memory only, forgotten when the network changes) to the
-  server's airport (`windscribe_airports.dart`), and is left out for locations Windscribe marks as
-  not physical. A delay test also refreshes the loads, without touching the profile. Load stays out of the profile, whose every change
+  nodes. A delay test also refreshes the loads, without touching the profile. Load stays out of the profile, whose every change
   reconnects. On the proxies page a single bar shows the country, protocol over port
   (changing either rewrites from the saved list, no download) and a button to refresh the server list. The list
   refreshes at startup when it is over 24 hours old, or by hand.

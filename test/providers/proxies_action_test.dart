@@ -588,7 +588,9 @@ void main() {
             ],
           );
 
-      await actionOf(container).delayTestSelected('Proxy');
+      await actionOf(
+        container,
+      ).delayTest(const [Proxy(name: 'Auckland', type: 'OpenVPN')]);
 
       verify(() => core.ping('akl-99.whiskergalaxy.com', 443)).called(1);
       verifyNever(() => core.asyncTestDelay(any(), any()));

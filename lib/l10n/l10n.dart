@@ -8459,16 +8459,6 @@ class AppLocalizations {
     );
   }
 
-  /// `Test`
-  String get delayTestSelected {
-    return Intl.message('Test', name: 'delayTestSelected', desc: '', args: []);
-  }
-
-  /// `All`
-  String get delayTestAll {
-    return Intl.message('All', name: 'delayTestAll', desc: '', args: []);
-  }
-
   /// `Pin`
   String get pin {
     return Intl.message('Pin', name: 'pin', desc: '', args: []);

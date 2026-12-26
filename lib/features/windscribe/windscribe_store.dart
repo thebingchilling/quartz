@@ -7,7 +7,6 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/features/auto_tunnel/auto_tunnel.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:fl_clash/providers/ip_details.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,25 +126,7 @@ final windscribeNodesProvider = Provider<Map<String, WindscribeServer>>((ref) {
   };
 });
 
-/// How far each server is, by proxy name; empty until the connection has been
-/// placed without a tunnel.
-final windscribeDistancesProvider = Provider<Map<String, int>>((ref) {
-  final from = ref.watch(directPositionProvider);
-  if (from == null) return const {};
-  final servers = ref.watch(windscribeProvider.select((s) => s.servers));
-  return {
-    for (final (server, name) in windscribeProxyNames(servers))
-      if (server.position case final to?) name: windscribeDistanceKm(from, to),
-  };
-});
-
-typedef WindscribeCountry = ({
-  String name,
-  String code,
-  int count,
-  int? ping,
-  int? distance,
-});
+typedef WindscribeCountry = ({String name, String code, int count, int? ping});
 
 /// The locations as listed: pinned ones first, the rest by name or, when the
 /// user asked for that, by their best ping with a busy server's counted last.
@@ -160,7 +141,6 @@ final windscribeCountriesProvider =
           ),
         ),
       );
-      final distances = ref.watch(windscribeDistancesProvider);
       final testUrl = ref.watch(realTestUrlProvider());
       final pings = ref.watch(
         delayDataSourceProvider.select((delays) => {...?delays[testUrl]}),
@@ -197,10 +177,6 @@ final windscribeCountriesProvider =
             code: byCountry[country]!.first.$1.countryCode,
             count: byCountry[country]!.length,
             ping: byCountry[country]!.map((e) => ping(e.$2)).nonNulls.minOrNull,
-            distance: byCountry[country]!
-                .map((e) => distances[e.$2])
-                .nonNulls
-                .minOrNull,
           ),
       ];
     });

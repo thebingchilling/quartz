@@ -103,28 +103,6 @@ class _ServerStats extends StatelessWidget {
   }
 }
 
-class _ServerDistance extends ConsumerWidget {
-  const _ServerDistance({required this.proxyName});
-
-  final String proxyName;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final distance = ref.watch(
-      windscribeDistancesProvider.select((distances) => distances[proxyName]),
-    );
-    if (distance == null) return const SizedBox.shrink();
-    return Text(
-      distanceText(distance),
-      maxLines: 1,
-      style: context.textTheme.labelSmall?.copyWith(
-        color: context.colorScheme.onSurfaceVariant,
-        letterSpacing: 0,
-      ),
-    );
-  }
-}
-
 class ProxyCard extends ConsumerWidget {
   final String groupName;
   final Proxy proxy;
@@ -212,12 +190,7 @@ class ProxyCard extends ConsumerWidget {
                     height: measure.bodySmallHeight * proxyDescLines,
                     child: server == null
                         ? _ProxyDesc(proxy: proxy)
-                        : Row(
-                            children: [
-                              Expanded(child: _ServerStats(server: server)),
-                              _ServerDistance(proxyName: proxy.name),
-                            ],
-                          ),
+                        : _ServerStats(server: server),
                   ),
                   const SizedBox(height: 6),
                   delayText,
@@ -230,14 +203,7 @@ class ProxyCard extends ConsumerWidget {
                       children: [
                         if (server != null) ...[
                           Expanded(child: _ServerStats(server: server)),
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              delayText,
-                              _ServerDistance(proxyName: proxy.name),
-                            ],
-                          ),
+                          delayText,
                         ] else ...[
                           Flexible(
                             flex: 1,

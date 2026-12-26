@@ -160,18 +160,6 @@ void main() {
     ]);
   });
 
-  test('measures the distance to a server, but not to a virtual one', () {
-    final [albania, australia, _] = WindscribeApi.parseServers(_status);
-    const canberra = (-35.31, 149.19);
-    expect(windscribeDistanceKm(canberra, australia.position!), 970);
-    expect(windscribeDistanceKm(canberra, albania.position!), 15620);
-    final virtual = WindscribeServer.fromJson({
-      ...albania.toJson(),
-      'physical': false,
-    });
-    expect(virtual!.position, isNull);
-  });
-
   test('a busy server ranks after every quiet one', () {
     final quiet = WindscribeApi.parseServers(_status).first;
     final busy = WindscribeServer.fromJson({...quiet.toJson(), 'usage': 95})!;
