@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/core/event.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -43,6 +44,7 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
         'url': 'https://example.com',
         'value': 42,
       },
+      CoreMethod.ping => 9,
       CoreMethod.probe => {
         'status-code': 204,
         'delay': 17,
@@ -219,6 +221,17 @@ void main() {
 
     expect(handler.calls[CoreMethod.validateFilters], ['hk`jp', '(hk']);
     expect(errors, ['', 'missing closing )']);
+  });
+
+  test('ping sends the host with its port as text', () async {
+    final handler = _RecordingCoreHandler();
+
+    expect(await handler.ping('akl-99.whiskergalaxy.com', 443), 9);
+    expect(handler.calls[CoreMethod.ping], {
+      'host': 'akl-99.whiskergalaxy.com',
+      'port': '443',
+      'timeout': delayTestTimeoutDuration.inMilliseconds,
+    });
   });
 
   test('dumpRuleSet sends the rule set path', () async {

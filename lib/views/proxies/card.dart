@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/windscribe/windscribe.dart';
 import 'package:fl_clash/features/windscribe/windscribe_store.dart';
 import 'package:fl_clash/icons/icons.dart';
 import 'package:fl_clash/models/models.dart';
@@ -35,17 +36,93 @@ void selectGroupProxy(
   );
 }
 
-/// A Windscribe server's load, and its link when that is 10 Gbps; for any
-/// other proxy its [proxyDescProvider] line.
-String _descOf(BuildContext context, WidgetRef ref, Proxy proxy) {
-  final server = ref.watch(
-    windscribeNodesProvider.select((nodes) => nodes[proxy.name]),
-  );
-  if (server == null) return ref.watch(proxyDescProvider(proxy));
-  return [
-    context.appLocalizations.windscribeLoad(server.usage.round()),
-    if (server.isTenGigabit) '10 Gbps',
-  ].join(' · ');
+/// A Windscribe server's load as a ring, and a mark when its link is 10 Gbps.
+class _ServerStats extends StatelessWidget {
+  const _ServerStats({required this.server});
+
+  final WindscribeServer server;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final load = server.usage.round();
+    final color = switch (load) {
+      < 30 => colorScheme.success,
+      < 60 => colorScheme.warning,
+      _ => colorScheme.error,
+    };
+    final style = context.textTheme.labelSmall?.copyWith(letterSpacing: 0);
+    return Row(
+      children: [
+        Tooltip(
+          message: context.appLocalizations.windscribeLoad(load),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CircularProgressIndicator(
+                  value: load / 100,
+                  strokeWidth: 3,
+                  strokeCap: StrokeCap.round,
+                  color: color,
+                  backgroundColor: colorScheme.onSurface.opacity12,
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$load%',
+                      style: style
+                          ?.adjustSize(-2)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (server.isTenGigabit) ...[
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              '10G',
+              maxLines: 1,
+              overflow: TextOverflow.clip,
+              softWrap: false,
+              style: style?.copyWith(
+                color: colorScheme.onSurfaceVariant.opacity60,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ServerDistance extends ConsumerWidget {
+  const _ServerDistance({required this.proxyName});
+
+  final String proxyName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final distance = ref.watch(
+      windscribeDistancesProvider.select((distances) => distances[proxyName]),
+    );
+    if (distance == null) return const SizedBox.shrink();
+    return Text(
+      distanceText(distance),
+      maxLines: 1,
+      style: context.textTheme.labelSmall?.copyWith(
+        color: context.colorScheme.onSurfaceVariant,
+        letterSpacing: 0,
+      ),
+    );
+  }
 }
 
 class ProxyCard extends ConsumerWidget {
@@ -95,6 +172,9 @@ class ProxyCard extends ConsumerWidget {
     final measure = globalState.measure;
     final delayText = _DelayText(proxy: proxy, testUrl: testUrl, type: type);
     final proxyNameText = _buildProxyNameText(context);
+    final server = ref.watch(
+      windscribeNodesProvider.select((nodes) => nodes[proxy.name]),
+    );
     return Stack(
       children: [
         Consumer(
@@ -130,7 +210,14 @@ class ProxyCard extends ConsumerWidget {
                 if (type == ProxyCardType.expand) ...[
                   SizedBox(
                     height: measure.bodySmallHeight * proxyDescLines,
-                    child: _ProxyDesc(proxy: proxy),
+                    child: server == null
+                        ? _ProxyDesc(proxy: proxy)
+                        : Row(
+                            children: [
+                              Expanded(child: _ServerStats(server: server)),
+                              _ServerDistance(proxyName: proxy.name),
+                            ],
+                          ),
                   ),
                   const SizedBox(height: 6),
                   delayText,
@@ -141,24 +228,36 @@ class ProxyCard extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Flexible(
-                          flex: 1,
-                          child: TooltipText(
-                            text: Text(
-                              _descOf(context, ref, proxy),
-                              maxLines: proxyDescLines,
-                              style: context.textTheme.bodySmall?.copyWith(
-                                overflow: TextOverflow.ellipsis,
-                                color: context
-                                    .textTheme
-                                    .bodySmall
-                                    ?.color
-                                    ?.opacity80,
+                        if (server != null) ...[
+                          Expanded(child: _ServerStats(server: server)),
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              delayText,
+                              _ServerDistance(proxyName: proxy.name),
+                            ],
+                          ),
+                        ] else ...[
+                          Flexible(
+                            flex: 1,
+                            child: TooltipText(
+                              text: Text(
+                                ref.watch(proxyDescProvider(proxy)),
+                                maxLines: proxyDescLines,
+                                style: context.textTheme.bodySmall?.copyWith(
+                                  overflow: TextOverflow.ellipsis,
+                                  color: context
+                                      .textTheme
+                                      .bodySmall
+                                      ?.color
+                                      ?.opacity80,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        delayText,
+                          delayText,
+                        ],
                       ],
                     ),
                   ),
@@ -279,6 +378,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
       },
       child: Focus(
         focusNode: _focusNode,
+        canRequestFocus: phase != null || delay != null,
         child: SizedBox(
           height: measure.labelSmallHeight,
           child: FadeBox(
@@ -296,13 +396,7 @@ class _DelayTextState extends ConsumerState<_DelayText> {
                         size: measure.labelSmallHeight,
                         color: context.colorScheme.onSurfaceVariant.opacity38,
                       ),
-                      null => IconButton(
-                        tooltip: context.appLocalizations.delayTest,
-                        icon: const GlyphIcon(AppGlyphs.bolt),
-                        iconSize: measure.labelSmallHeight,
-                        padding: EdgeInsets.zero,
-                        onPressed: _handleTestCurrentDelay,
-                      ),
+                      null => const SizedBox.shrink(),
                     }),
                   )
                 : GestureDetector(
@@ -335,7 +429,7 @@ class _ProxyDesc extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final desc = _descOf(context, ref, proxy);
+    final desc = ref.watch(proxyDescProvider(proxy));
     return EmojiText(
       desc,
       maxLines: proxyDescLines,

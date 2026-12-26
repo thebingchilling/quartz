@@ -293,6 +293,10 @@ class CoreController {
     return _interface.asyncTestDelay(url, proxyName);
   }
 
+  /// A handshake with [host] outside the tunnel, in milliseconds; negative
+  /// when it failed, null when the Core did not answer.
+  Future<int?> ping(String host, int port) => _interface.ping(host, port);
+
   Future<ProbeResult?> probe(ProbeParams params) => _interface.probe(params);
 
   Future<OutboundIpResult?> outboundIp(OutboundIpParams params) =>

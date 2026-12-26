@@ -23,64 +23,26 @@ class ProfilesCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final profile = ref.watch(currentProfileProvider);
-    final canSwitch = ref.watch(
-      profilesProvider.select((profiles) => profiles.length > 1),
-    );
-    final colorScheme = context.colorScheme;
     final textScale = DashboardWidgetMetrics.textScaleOf(context);
     final padding = DashboardWidgetMetrics.paddingOf(context);
     return SizedBox(
       height: DashboardWidgetMetrics.heightOf(context, 1),
       child: CommonCard(
         radius: DashboardWidgetMetrics.radiusOf(context),
-        onPressed: switch (profile) {
-          null => () => showAddProfilePage(context),
+        infoPadding: padding.copyWith(bottom: 0),
+        info: Info(label: appLocalizations.profiles, glyph: AppGlyphs.profiles),
+        onPressed: profile == null
+            ? () => showAddProfilePage(context)
+            : () => _showPicker(context),
+        onLongPress: switch (profile) {
+          null => null,
           Profile(type: ProfileType.custom, :final id) =>
             () => showCustomProfileSheet(context, id),
           _ => () => showProfileDetailSheet(context),
         },
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Container(
-              height: globalState.measure.titleMediumHeight * textScale + 16,
-              padding: padding.copyWith(bottom: 0),
-              child: Row(
-                children: [
-                  GlyphIcon(
-                    AppGlyphs.profiles,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TooltipText(
-                      text: Text(
-                        appLocalizations.profiles,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.sectionHeaderStyle,
-                      ),
-                    ),
-                  ),
-                  if (canSwitch) ...[
-                    const SizedBox(width: 2),
-                    AspectRatio(
-                      aspectRatio: 1,
-                      child: IconButton.filledTonal(
-                        tooltip: appLocalizations.switchProfile,
-                        padding: EdgeInsets.zero,
-                        style: IconButton.styleFrom(
-                          backgroundColor: colorScheme.surfaceContainerHighest,
-                          foregroundColor: colorScheme.onSurfaceVariant,
-                        ),
-                        onPressed: () => _showPicker(context),
-                        icon: GlyphIcon(AppGlyphs.picker, size: 16.ap, fill: 1),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
             Container(
               padding: padding.copyWith(top: 0),
               height:

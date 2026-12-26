@@ -87,16 +87,24 @@ Dropped (VPN-only use doesn't need them):
   `convertProxies`. Nothing in `core/` is involved.
 - **Windscribe** (Tools → Windscribe, `lib/features/windscribe`): Windscribe's public server
   list as a Clash profile of `openvpn` proxies with the OpenVPN credentials from its config
-  generator. The page picks one location (New Zealand first); the profile then holds only that
+  generator. The page picks one location (pinned ones first, the rest by
+  name or fastest first; a new profile starts on the first pin, else the quickest to answer); the profile then holds only that
   country's servers in its one Windscribe group, so the proxies page offers just those. The page
   lists updating the server list, protocol and port first, then the locations, with the
-  credentials last; each node shows its load from that list, and "10 Gbps" when its link is that
-  fast, with no country code in its name. Load stays out of the profile, whose every change
+  credentials last; each node shows its load from that list as a ring, "10G" when its link is that
+  fast, its ping and its distance, with no country code in its name. The ping is a TCP handshake
+  with the server's port 443 timed by the Core (`core/ping.go`) on the path it reaches VPN servers
+  by, so outside a running tunnel and without a login; it stands in for the delay test on these
+  nodes. The distance runs from where the network card's last lookup without a tunnel placed the
+  connection (`directPositionProvider`: memory only, forgotten when the network changes) to the
+  server's airport (`windscribe_airports.dart`), and is left out for locations Windscribe marks as
+  not physical. A delay test also refreshes the loads, without touching the profile. Load stays out of the profile, whose every change
   reconnects. On the proxies page a bar has buttons to refresh the server list and change
   protocol or port (a rewrite from the saved list, no download) above the country. The list
   refreshes at startup when it is over 24 hours old, or by hand.
 - **No excess logins (standing rule):** nothing contacts Windscribe or WARP on its own beyond
-  that daily list refresh. Delay tests run only when asked, every node of a group together, with OpenVPN logins started a second apart; a failed test runs once more on the tunnel the first attempt set
+  that daily list refresh and the login-free pings of the servers on a page the user has open.
+  Delay tests run only when asked, every node of a group together, with OpenVPN logins started a second apart; a failed test runs once more on the tunnel the first attempt set
   up, never an OpenVPN one; a rewrite that leaves the Windscribe profile unchanged doesn't re-apply it (an apply
   reconnects); converted OpenVPN nodes stay out of the automatic url-test group; WARP's
   registration API is only called to generate, regenerate or delete.

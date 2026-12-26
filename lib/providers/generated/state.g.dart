@@ -2068,7 +2068,7 @@ final class ProxiesListStateProvider
   }
 }
 
-String _$proxiesListStateHash() => r'212d21f79e9c149076e13d1d19ccd83ccb4b471b';
+String _$proxiesListStateHash() => r'a45054bf165630df1f465ee83b540866b0dbd595';
 
 @ProviderFor(proxiesTabState)
 final proxiesTabStateProvider = ProxiesTabStateProvider._();
@@ -2110,7 +2110,7 @@ final class ProxiesTabStateProvider
   }
 }
 
-String _$proxiesTabStateHash() => r'e4eccd77c3848489c8ec620f4e515cec7cdd5a31';
+String _$proxiesTabStateHash() => r'c8564dbb99f1f052d39e14652c51718b67b76bd5';
 
 @ProviderFor(isStart)
 final isStartProvider = IsStartProvider._();
@@ -2265,7 +2265,7 @@ final class ProxyGroupSelectorStateProvider
 }
 
 String _$proxyGroupSelectorStateHash() =>
-    r'afa6c749b28aa2a2c4d3b120ab16e46c46306040';
+    r'8645d29a48e0eb510857092e6eb487abc8fca731';
 
 final class ProxyGroupSelectorStateFamily extends $Family
     with $FunctionalFamilyOverride<ProxyGroupSelectorState, (String, String)> {

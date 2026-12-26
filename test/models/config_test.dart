@@ -762,6 +762,17 @@ void main() {
       expect(props.hideIp, true);
     });
 
+    test('moves a dashboard left at the previous default to the new one', () {
+      expect(
+        dashboardWidgetsFromJson(['runTime', 'networkDetection']),
+        defaultDashboardWidgets,
+      );
+      expect(dashboardWidgetsFromJson(['networkDetection', 'runTime']), [
+        DashboardWidget.networkDetection,
+        DashboardWidget.runTime,
+      ]);
+    });
+
     test('drops the dashboard cards of the retired override toggles', () {
       expect(
         dashboardWidgetsFromJson([

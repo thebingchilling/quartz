@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/windscribe/windscribe_store.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -58,31 +60,26 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
             );
           },
         ),
+      if (_isTab && DockedPageScope.of(context))
+        CommonPopupMenuItem(
+          glyph: AppGlyphs.bolt,
+          label:
+              '${appLocalizations.delayTest} · ${appLocalizations.delayTestAll}',
+          onPressed: _testAll,
+        ),
     ];
   }
 
-  IconButtonData? _buildPrimaryAction() {
-    if (!_isTab) {
-      return null;
-    }
-    final currentGroupName = ref.watch(
-      proxiesTabControllerStateProvider.select(
-        (state) => state.currentGroupName,
-      ),
+  void _testSelected() {
+    final group = _proxiesTabKey.currentState?.currentGroup;
+    if (group == null) return;
+    unawaited(
+      ref.read(proxiesActionProvider.notifier).delayTestSelected(group.name),
     );
-    final isDelayTesting = ref.watch(
-      delayTestingGroupsProvider.select(
-        (state) => state.contains(currentGroupName),
-      ),
-    );
-    return IconButtonData(
-      glyph: AppGlyphs.bolt,
-      onPressed: () {
-        _proxiesTabKey.currentState?.delayTestCurrentGroup();
-      },
-      tooltip: context.appLocalizations.delayTest,
-      isLoading: isDelayTesting,
-    );
+  }
+
+  void _testAll() {
+    unawaited(_proxiesTabKey.currentState?.delayTestCurrentGroup());
   }
 
   void _onSearch(String value) {
@@ -131,7 +128,19 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
     return CommonScaffold(
       isLoading: isLoading,
       resizeToAvoidBottomInset: false,
-      primaryAction: _buildPrimaryAction(),
+      primaryAction: _isTab
+          ? IconButtonData(
+              glyph: AppGlyphs.bolt,
+              onPressed: _testSelected,
+              tooltip: context.appLocalizations.delayTest,
+            )
+          : null,
+      floatingActionButton: _isTab
+          ? _DelayTestButtons(
+              onTestSelected: _testSelected,
+              onTestAll: _testAll,
+            )
+          : null,
       iconActions: [
         if (_isTab)
           IconButtonData(
@@ -148,6 +157,58 @@ class _ProxiesViewState extends ConsumerState<ProxiesView> {
       body: windscribe
           ? WindscribeProxiesHeader(child: body)
           : WarpProxiesHeader(child: body),
+    );
+  }
+}
+
+class _DelayTestButtons extends ConsumerWidget {
+  const _DelayTestButtons({
+    required this.onTestSelected,
+    required this.onTestAll,
+  });
+
+  final VoidCallback onTestSelected;
+  final VoidCallback onTestAll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final groupName = ref.watch(
+      proxiesTabControllerStateProvider.select(
+        (state) => state.currentGroupName,
+      ),
+    );
+    final testingAll = ref.watch(
+      delayTestingGroupsProvider.select((state) => state.contains(groupName)),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FilledButton.tonal(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 32),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            textStyle: context.textTheme.labelMedium,
+          ),
+          onPressed: testingAll ? null : onTestAll,
+          child: testingAll
+              ? const SizedBox.square(
+                  dimension: 16,
+                  child: CommonCircleLoading(),
+                )
+              : Text(l.delayTestAll),
+        ),
+        const SizedBox(width: 8),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          onPressed: onTestSelected,
+          icon: const GlyphIcon(AppGlyphs.bolt, fill: 1, size: 18),
+          label: Text(l.delayTestSelected),
+        ),
+      ],
     );
   }
 }

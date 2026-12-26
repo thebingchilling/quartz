@@ -6,6 +6,7 @@ import 'package:fl_clash/features/windscribe/windscribe.dart';
 import 'package:fl_clash/features/windscribe/windscribe_store.dart';
 import 'package:fl_clash/icons/icons.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/proxies/top_bar.dart';
@@ -103,57 +104,59 @@ class _WindscribeViewState extends ConsumerState<WindscribeView> {
     return CommonScaffold(
       title: l.windscribe,
       isLoading: isLoading,
-      body: ListView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-        ).copyWith(top: context.contentTopPadding, bottom: 32),
-        children: [
-          if (askCredentials)
-            _credentialsForm(l)
-          else ...[
-            generateSectionV3(
-              items: [
-                ListItem(
-                  leading: const GlyphIcon(AppGlyphs.sync),
-                  title: Text(l.windscribeUpdate),
-                  subtitle: Text(
-                    updatedAt == null
-                        ? l.windscribeNotAdded
-                        : l.windscribeStatus(
-                            settings.count,
-                            updatedAt.getLastUpdateTimeDesc(context),
-                          ),
+      body: WindscribePinger(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+          ).copyWith(top: context.contentTopPadding, bottom: 32),
+          children: [
+            if (askCredentials)
+              _credentialsForm(l)
+            else ...[
+              generateSectionV3(
+                items: [
+                  ListItem(
+                    leading: const GlyphIcon(AppGlyphs.sync),
+                    title: Text(l.windscribeUpdate),
+                    subtitle: Text(
+                      updatedAt == null
+                          ? l.windscribeNotAdded
+                          : l.windscribeStatus(
+                              settings.count,
+                              updatedAt.getLastUpdateTimeDesc(context),
+                            ),
+                    ),
+                    onTap: isLoading ? null : _refresh,
                   ),
-                  onTap: isLoading ? null : _refresh,
-                ),
-                ..._optionItems(l, settings),
-              ],
-              footer: l.windscribeListDesc,
-            ),
-            generateSectionV3(
-              title: l.windscribeLocations,
-              items: _locationItems(l, settings),
-            ),
-            generateSectionV3(
-              spaced: true,
-              items: [
-                ListItem(
-                  leading: const GlyphIcon(AppGlyphs.key),
-                  title: Text(l.windscribeCredentials),
-                  subtitle: Text(settings.username),
-                  trailing: TextButton(
-                    onPressed: () => setState(() {
-                      _username.text = settings.username;
-                      _password.clear();
-                      _editing = true;
-                    }),
-                    child: Text(l.windscribeChange),
+                  ..._optionItems(l, settings),
+                ],
+                footer: l.windscribeListDesc,
+              ),
+              generateSectionV3(
+                title: l.windscribeLocations,
+                items: _locationItems(l, settings),
+              ),
+              generateSectionV3(
+                spaced: true,
+                items: [
+                  ListItem(
+                    leading: const GlyphIcon(AppGlyphs.key),
+                    title: Text(l.windscribeCredentials),
+                    subtitle: Text(settings.username),
+                    trailing: TextButton(
+                      onPressed: () => setState(() {
+                        _username.text = settings.username;
+                        _password.clear();
+                        _editing = true;
+                      }),
+                      child: Text(l.windscribeChange),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -163,7 +166,7 @@ class _WindscribeViewState extends ConsumerState<WindscribeView> {
       return [ListItem(title: Text(l.windscribeLocationsEmpty))];
     }
     return [
-      for (final country in windscribeCountries(settings.servers))
+      for (final country in ref.watch(windscribeCountriesProvider))
         WindscribeCountryItem(country: country),
     ];
   }
@@ -225,13 +228,13 @@ class WindscribeCountryItem extends ConsumerWidget {
     this.onSelected,
   });
 
-  final String country;
+  final WindscribeCountry country;
   final VoidCallback? onSelected;
 
   Future<void> _select(WidgetRef ref) async {
     await globalState.loadingRun(
-      () => ref.read(windscribeProvider.notifier).selectCountry(country),
-      title: country,
+      () => ref.read(windscribeProvider.notifier).selectCountry(country.name),
+      title: country.name,
       tag: LoadingTag.profiles,
     );
     onSelected?.call();
@@ -239,24 +242,103 @@ class WindscribeCountryItem extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (:code, :count, :chosen) = ref.watch(
-      windscribeProvider.select((s) {
-        final servers = s.servers.where((server) => server.country == country);
-        return (
-          code: servers.firstOrNull?.countryCode ?? '',
-          count: servers.length,
-          chosen: windscribeCountryOf(s.servers, s.country) == country,
-        );
-      }),
+    final l = context.appLocalizations;
+    final (:chosen, :pinned) = ref.watch(
+      windscribeProvider.select(
+        (s) => (
+          chosen: windscribeCountryOf(s.servers, s.country) == country.name,
+          pinned: s.pinned.contains(country.name),
+        ),
+      ),
     );
     final isLoading = ref.watch(loadingProvider(LoadingTag.profiles));
+    final colorScheme = context.colorScheme;
     return ListItem(
-      leading: _Flag(code),
-      title: Text(country),
-      subtitle: Text(context.appLocalizations.windscribeServerCount(count)),
-      trailing: chosen ? const GlyphIcon(AppGlyphs.checkCircle) : null,
+      leading: _Flag(country.code),
+      title: Text(country.name),
+      subtitle: Text(
+        [
+          l.windscribeServerCount(country.count),
+          if (country.ping case final ping?) '$ping ms',
+          if (country.distance case final distance?) distanceText(distance),
+        ].join(' · '),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (chosen) const GlyphIcon(AppGlyphs.checkCircle),
+          IconButton(
+            tooltip: pinned ? l.unpin : l.pin,
+            onPressed: () =>
+                ref.read(windscribeProvider.notifier).togglePin(country.name),
+            icon: GlyphIcon(
+              AppGlyphs.pin,
+              size: 20,
+              fill: pinned ? 1 : 0,
+              color: pinned
+                  ? colorScheme.primary
+                  : colorScheme.onSurfaceVariant.opacity60,
+            ),
+          ),
+        ],
+      ),
       onTap: chosen || isLoading ? null : () => _select(ref),
     );
+  }
+}
+
+/// Pings the servers of [country], or of every one, while its page shows: when
+/// it opens, when the network or the list changes, and on a return to it once
+/// the figures are [_staleAfter] old.
+class WindscribePinger extends ConsumerStatefulWidget {
+  const WindscribePinger({super.key, this.country, required this.child});
+
+  final String? country;
+  final Widget child;
+
+  @override
+  ConsumerState<WindscribePinger> createState() => _WindscribePingerState();
+}
+
+class _WindscribePingerState extends ConsumerState<WindscribePinger> {
+  static const _staleAfter = Duration(minutes: 1);
+
+  Object? _pinged;
+  DateTime? _pingedAt;
+
+  void _pingIfDue(Object subject) {
+    final at = _pingedAt;
+    if (_pinged == subject &&
+        at != null &&
+        DateTime.now().difference(at) < _staleAfter) {
+      return;
+    }
+    _pinged = subject;
+    _pingedAt = DateTime.now();
+    final country = widget.country;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        ref
+            .read(proxiesActionProvider.notifier)
+            .pingWindscribe(country: country),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final connected = ref.watch(
+      coreStatusProvider.select((status) => status == CoreStatus.connected),
+    );
+    final network = ref.watch(
+      routeTrackerProvider.select((state) => state.hostEpoch),
+    );
+    final count = ref.watch(windscribeProvider.select((s) => s.servers.length));
+    if (connected && count > 0 && PageActivityScope.isActiveOf(context)) {
+      _pingIfDue((widget.country, network, count));
+    }
+    return widget.child;
   }
 }
 
@@ -267,28 +349,43 @@ class WindscribeLocationsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
-    final servers = ref.watch(windscribeProvider.select((s) => s.servers));
+    final countries = ref.watch(windscribeCountriesProvider);
+    final fastestFirst = ref.watch(
+      windscribeProvider.select((s) => s.fastestFirst),
+    );
     final isLoading = ref.watch(loadingProvider(LoadingTag.profiles));
     return CommonScaffold(
       title: l.windscribeLocations,
       isLoading: isLoading,
-      body: ListView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16,
-        ).copyWith(top: context.contentTopPadding, bottom: 32),
-        children: [
-          generateSectionV3(
-            items: [
-              for (final country in windscribeCountries(servers))
-                WindscribeCountryItem(
-                  country: country,
-                  onSelected: () {
-                    if (context.mounted) Navigator.of(context).maybePop();
-                  },
-                ),
-            ],
-          ),
-        ],
+      iconActions: [
+        IconButtonData(
+          glyph: AppGlyphs.speed,
+          tooltip: l.windscribeFastestFirst,
+          isSelected: fastestFirst,
+          onPressed: () => ref
+              .read(windscribeProvider.notifier)
+              .update((s) => s.copyWith(fastestFirst: !s.fastestFirst)),
+        ),
+      ],
+      body: WindscribePinger(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: 16,
+          ).copyWith(top: context.contentTopPadding, bottom: 32),
+          children: [
+            generateSectionV3(
+              items: [
+                for (final country in countries)
+                  WindscribeCountryItem(
+                    country: country,
+                    onSelected: () {
+                      if (context.mounted) Navigator.of(context).maybePop();
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -410,7 +507,7 @@ class WindscribeProxiesHeader extends ConsumerWidget {
           ],
         ),
       ),
-      child: child,
+      child: WindscribePinger(country: country, child: child),
     );
   }
 }

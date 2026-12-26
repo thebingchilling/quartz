@@ -5,6 +5,7 @@ import 'package:fl_clash/common/node_summary.dart';
 import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/features/auto_tunnel/auto_tunnel.dart';
 import 'package:fl_clash/features/windscribe/windscribe.dart';
+import 'package:fl_clash/features/windscribe/windscribe_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _status = {
@@ -127,11 +128,11 @@ void main() {
     expect(nodeSummary(proxy as Map), 'OpenVPN · TCP');
   });
 
-  test('a country no longer listed falls back to the home country', () {
+  test('a country no longer listed falls back to the first one', () {
     final servers = WindscribeApi.parseServers(_status);
-    expect(windscribeCountryOf(servers, 'Atlantis'), 'New Zealand');
-    expect(windscribeCountryOf(servers, null), 'New Zealand');
-    expect(windscribeCountryOf(servers, 'Albania'), 'Albania');
+    expect(windscribeCountryOf(servers, 'Atlantis'), 'Albania');
+    expect(windscribeCountryOf(servers, null), 'Albania');
+    expect(windscribeCountryOf(servers, 'Australia'), 'Australia');
   });
 
   test('the server list survives a save, for the location picker', () {
@@ -141,9 +142,50 @@ void main() {
         WindscribeServer.fromJson(jsonDecode(jsonEncode(server.toJson())))!,
     ];
     expect(restored.map((s) => s.host), servers.map((s) => s.host));
-    expect(windscribeCountries(restored).first, 'New Zealand');
     expect(restored.map((s) => s.isTenGigabit), [false, true, false]);
     expect(restored[1].usage, 5.5);
+  });
+
+  test('lists pinned countries first and none on its own', () {
+    final servers = WindscribeApi.parseServers(_status);
+    expect(windscribeCountries(servers), [
+      'Albania',
+      'Australia',
+      'New Zealand',
+    ]);
+    expect(windscribeCountries(servers, ['New Zealand', 'Atlantis']), [
+      'New Zealand',
+      'Albania',
+      'Australia',
+    ]);
+  });
+
+  test('measures the distance to a server, but not to a virtual one', () {
+    final [albania, australia, _] = WindscribeApi.parseServers(_status);
+    const canberra = (-35.31, 149.19);
+    expect(windscribeDistanceKm(canberra, australia.position!), 970);
+    expect(windscribeDistanceKm(canberra, albania.position!), 15620);
+    final virtual = WindscribeServer.fromJson({
+      ...albania.toJson(),
+      'physical': false,
+    });
+    expect(virtual!.position, isNull);
+  });
+
+  test('a busy server ranks after every quiet one', () {
+    final quiet = WindscribeApi.parseServers(_status).first;
+    final busy = WindscribeServer.fromJson({...quiet.toJson(), 'usage': 95})!;
+    expect(windscribeRank(quiet, 300), lessThan(windscribeRank(busy, 10)));
+    expect(windscribeRank(busy, -1), -1);
+  });
+
+  test('pins and the order survive a save', () {
+    const settings = WindscribeSettings(pinned: ['Japan'], fastestFirst: true);
+    final restored = WindscribeSettings.fromJson(
+      (jsonDecode(jsonEncode(settings.toJson())) as Map).cast(),
+    );
+    expect(restored.pinned, ['Japan']);
+    expect(restored.fastestFirst, isTrue);
   });
 
   test('picks saved with a country code follow the rename', () {

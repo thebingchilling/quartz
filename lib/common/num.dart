@@ -76,3 +76,7 @@ extension OffsetExt on Offset {
     return direction == Axis.vertical ? dy : dx;
   }
 }
+
+final _grouped = NumberFormat.decimalPattern('en');
+
+String distanceText(int km) => '${_grouped.format(km)} km';

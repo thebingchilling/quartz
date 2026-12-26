@@ -677,6 +677,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "delay": MessageLookupByLibrary.simpleMessage("Delay"),
     "delayFailed": MessageLookupByLibrary.simpleMessage("Failed"),
     "delayTest": MessageLookupByLibrary.simpleMessage("Delay test"),
+    "delayTestAll": MessageLookupByLibrary.simpleMessage("All"),
+    "delayTestSelected": MessageLookupByLibrary.simpleMessage("Test"),
     "delete": MessageLookupByLibrary.simpleMessage("Delete"),
     "deleteMultipTip": m21,
     "deleteTip": m22,
@@ -1356,6 +1358,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "paste": MessageLookupByLibrary.simpleMessage("Paste"),
     "peers": MessageLookupByLibrary.simpleMessage("Peers"),
     "pickFromAlbum": MessageLookupByLibrary.simpleMessage("Choose from album"),
+    "pin": MessageLookupByLibrary.simpleMessage("Pin"),
     "pinWindow": MessageLookupByLibrary.simpleMessage("Pin window"),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage(
       "Please bind WebDAV",
@@ -1882,6 +1885,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "unmaximize": MessageLookupByLibrary.simpleMessage("Restore down"),
     "unnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
+    "unpin": MessageLookupByLibrary.simpleMessage("Unpin"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("Unpin window"),
     "upToDate": MessageLookupByLibrary.simpleMessage("Up to date"),
     "update": MessageLookupByLibrary.simpleMessage("Update"),
@@ -1958,6 +1962,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "windscribeDesc": MessageLookupByLibrary.simpleMessage(
       "windscribe\'s servers as an OpenVPN profile",
+    ),
+    "windscribeFastestFirst": MessageLookupByLibrary.simpleMessage(
+      "Fastest first",
     ),
     "windscribeListDesc": MessageLookupByLibrary.simpleMessage(
       "The list updates when Quartz starts if it\'s over 24 hours old, or whenever you update it.",

@@ -44,6 +44,8 @@ mixin CoreInterface {
 
   Future<Delay?> asyncTestDelay(String url, String proxyName);
 
+  Future<int?> ping(String host, int port);
+
   Future<ProbeResult?> probe(ProbeParams params);
 
   Future<OutboundIpResult?> outboundIp(OutboundIpParams params);
@@ -537,6 +539,17 @@ abstract class CoreHandlerInterface with CoreInterface {
     );
     return data == null ? null : Delay.fromJson(data);
   }
+
+  @override
+  Future<int?> ping(String host, int port) => _invokeMethod<int>(
+    method: CoreMethod.ping,
+    arguments: {
+      'host': host,
+      'port': '$port',
+      'timeout': delayTestTimeoutDuration.inMilliseconds,
+    },
+    timeout: delayTestGuardDuration,
+  );
 
   @override
   Future<ProbeResult?> probe(ProbeParams params) async {

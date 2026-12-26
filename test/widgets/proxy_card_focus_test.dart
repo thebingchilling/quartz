@@ -37,6 +37,7 @@ void main() {
         profilesProvider.overrideWith(TestProfiles.new),
         proxiesActionProvider.overrideWith(_RecordingProxiesAction.new),
         windscribeNodesProvider.overrideWithValue(const {}),
+        windscribeDistancesProvider.overrideWithValue(const {}),
         delayDataSourceProvider.overrideWithBuild(
           (_, _) => {
             _testUrl: {'proxy 0': 123, 'proxy 1': 456},
@@ -152,7 +153,7 @@ void main() {
 
   for (final type in ProxyCardType.values) {
     testWidgets(
-      'a Windscribe ${type.name} card shows load and a 10 Gbps link',
+      'a Windscribe ${type.name} card shows load, link, ping and distance',
       (tester) async {
         WindscribeServer server(double usage, int linkMbps) => WindscribeServer(
           country: 'New Zealand',
@@ -171,15 +172,24 @@ void main() {
             'proxy 0': server(4.1, 10000),
             'proxy 1': server(37.25, 1000),
           }),
-          delayDataSourceProvider.overrideWithBuild((_, _) => {}),
+          windscribeDistancesProvider.overrideWithValue({'proxy 0': 3080}),
+          delayDataSourceProvider.overrideWithBuild(
+            (_, _) => {
+              _testUrl: {'proxy 0': 54},
+            },
+          ),
         ]);
         await pumpCards(tester, type);
 
         Finder shown(String text) =>
             find.textContaining(text, findRichText: true);
-        expect(shown('4% load · 10 Gbps'), findsOneWidget);
-        expect(shown('37% load'), findsOneWidget);
-        expect(shown('10 Gbps'), findsOneWidget);
+        expect(find.text('4%'), findsOneWidget);
+        expect(find.text('37%'), findsOneWidget);
+        expect(find.text('10G'), findsOneWidget);
+        expect(find.text('54 ms'), findsOneWidget);
+        expect(find.text('3,080 km'), findsOneWidget);
+        expect(find.byTooltip('Delay test'), findsNothing);
+        expect(tester.takeException(), isNull);
         expect(shown('Shadowsocks'), findsNothing);
       },
     );

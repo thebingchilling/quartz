@@ -19,6 +19,28 @@ class RouteEpoch extends Notifier<int> {
   void bump() => state++;
 }
 
+/// Never written to disk: it is where the user really is.
+final directPositionProvider =
+    NotifierProvider<DirectPosition, (double, double)?>(DirectPosition.new);
+
+class DirectPosition extends Notifier<(double, double)?> {
+  @override
+  (double, double)? build() {
+    ref.listen(
+      routeTrackerProvider.select((state) => state.hostEpoch),
+      (_, _) => state = null,
+    );
+    return null;
+  }
+
+  void learn(IpDetails details) {
+    state = switch ((details.latitude, details.longitude)) {
+      (final double latitude, final double longitude) => (latitude, longitude),
+      _ => null,
+    };
+  }
+}
+
 /// The Network card's lookup, asked again when the route out changes, the
 /// proxy picks change, or the card is tapped.
 final ipDetailsProvider = AsyncNotifierProvider<IpDetailsNotifier, IpDetails>(
@@ -54,6 +76,9 @@ class IpDetailsNotifier extends AsyncNotifier<IpDetails> {
       try {
         final details = await lookupIpDetails(request.getJsonThroughApp);
         if (!ref.mounted || ref.read(isStartProvider) == started) {
+          if (ref.mounted && !started) {
+            ref.read(directPositionProvider.notifier).learn(details);
+          }
           return details;
         }
       } catch (_) {

@@ -134,7 +134,7 @@ void main() {
   Finder label(String text) => find.text(text, findRichText: true);
 
   Future<void> openPicker(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Switch profile'));
+    await tester.tap(find.byType(ProfilesCard));
     await tester.pumpAndSettle();
   }
 
@@ -143,7 +143,6 @@ void main() {
     await pumpCard(tester);
 
     expect(find.text('Add profile'), findsOneWidget);
-    expect(find.byTooltip('Switch profile'), findsNothing);
   });
 
   testWidgets('shows the current profile and its usage in one row', (
@@ -176,14 +175,6 @@ void main() {
     );
   });
 
-  testWidgets('hides the switch button with a single profile', (tester) async {
-    setUpProfiles([_profile(1)]);
-    await pumpCard(tester);
-
-    expect(label('P1'), findsOneWidget);
-    expect(find.byTooltip('Switch profile'), findsNothing);
-  });
-
   testWidgets('switching picks a profile from a sheet', (tester) async {
     setUpProfiles([for (var id = 1; id <= 3; id++) _profile(id)]);
     await pumpCard(tester);
@@ -211,7 +202,7 @@ void main() {
   }
 
   Future<void> openDetail(WidgetTester tester) async {
-    await tester.tap(label('P1'));
+    await tester.longPress(label('P1'));
     await tester.pumpAndSettle();
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -245,9 +236,7 @@ void main() {
     verify(() => core.getConfig(any())).called(1);
   });
 
-  testWidgets('tapping the card shows what the Core was handed', (
-    tester,
-  ) async {
+  testWidgets('a long press shows what the Core was handed', (tester) async {
     final core = appliedConfigCore();
     setUpProfiles(
       [_profile(1), _profile(2)],
@@ -283,58 +272,59 @@ void main() {
     }
   });
 
-  testWidgets('tapping a custom profile edits it in a sheet, built once open', (
-    tester,
-  ) async {
-    final profile = Profile.custom(label: 'mine');
-    setUpProfiles(
-      [profile],
-      overrides: [
-        profileRulesProvider.overrideWith2((_) => _TestProfileRules()),
-        proxyGroupsProvider.overrideWith2((_) => _TestProxyGroups()),
-        customProfileDataProvider(
-          profile.id,
-        ).overrideWithValue(const CustomProfileData(ruleTargets: {'DIRECT'})),
-        setupActionProvider.overrideWith(_IdleSetupAction.new),
-      ],
-    );
-    await pumpCard(tester);
+  testWidgets(
+    'a long press on a custom profile edits it in a sheet, built once open',
+    (tester) async {
+      final profile = Profile.custom(label: 'mine');
+      setUpProfiles(
+        [profile],
+        overrides: [
+          profileRulesProvider.overrideWith2((_) => _TestProfileRules()),
+          proxyGroupsProvider.overrideWith2((_) => _TestProxyGroups()),
+          customProfileDataProvider(
+            profile.id,
+          ).overrideWithValue(const CustomProfileData(ruleTargets: {'DIRECT'})),
+          setupActionProvider.overrideWith(_IdleSetupAction.new),
+        ],
+      );
+      await pumpCard(tester);
 
-    await tester.tap(label('mine'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(CustomProfileView), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey(NullStatusIllustration.profile)),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(CustomProfileView),
-        matching: find.byType(CommonCard),
-      ),
-      findsNothing,
-    );
+      await tester.longPress(label('mine'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(CustomProfileView), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey(NullStatusIllustration.profile)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(CustomProfileView),
+          matching: find.byType(CommonCard),
+        ),
+        findsNothing,
+      );
 
-    await tester.pumpAndSettle();
-    expect(find.byType(NullStatus), findsOneWidget);
-    expect(find.byType(ProfileDetailSheet), findsNothing);
-    final sheet = find.byType(NestedPagedSheet);
-    expect(
-      find.descendant(of: sheet, matching: find.byType(CustomProfileView)),
-      findsOneWidget,
-    );
+      await tester.pumpAndSettle();
+      expect(find.byType(NullStatus), findsOneWidget);
+      expect(find.byType(ProfileDetailSheet), findsNothing);
+      final sheet = find.byType(NestedPagedSheet);
+      expect(
+        find.descendant(of: sheet, matching: find.byType(CustomProfileView)),
+        findsOneWidget,
+      );
 
-    await tester.tap(
-      find.ancestor(of: find.text('Rule'), matching: find.byType(CommonCard)),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(
+        find.ancestor(of: find.text('Rule'), matching: find.byType(CommonCard)),
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      ModalRoute.of(tester.element(find.byType(CustomRulesView))),
-      isA<PagedSheetRoute<void>>(),
-    );
-  });
+      expect(
+        ModalRoute.of(tester.element(find.byType(CustomRulesView))),
+        isA<PagedSheetRoute<void>>(),
+      );
+    },
+  );
 
   test('counts provider proxies but not provider rules', () {
     final stats = profileStatsOf(

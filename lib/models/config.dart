@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/services.dart';
@@ -109,9 +110,12 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
       ];
 
 const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.runTime,
   DashboardWidget.networkDetection,
+  DashboardWidget.runTime,
+  DashboardWidget.profiles,
 ];
+
+const _previousDefaultDashboardWidgets = ['runTime', 'networkDetection'];
 
 const _legacyOutboundModeV2 = 'outboundModeV2';
 
@@ -120,6 +124,12 @@ const _retiredDashboardWidgets = {'overrideDnsButton', 'overrideNtpButton'};
 List<DashboardWidget> dashboardWidgetsFromJson(
   List<dynamic>? dashboardWidgets,
 ) {
+  if (const ListEquality<dynamic>().equals(
+    dashboardWidgets,
+    _previousDefaultDashboardWidgets,
+  )) {
+    return defaultDashboardWidgets;
+  }
   return dashboardWidgets
           ?.where((e) => !_retiredDashboardWidgets.contains(e))
           .map(

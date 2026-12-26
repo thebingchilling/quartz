@@ -539,6 +539,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "delay": MessageLookupByLibrary.simpleMessage("延迟"),
     "delayFailed": MessageLookupByLibrary.simpleMessage("失败"),
     "delayTest": MessageLookupByLibrary.simpleMessage("延迟测试"),
+    "delayTestAll": MessageLookupByLibrary.simpleMessage("全部"),
+    "delayTestSelected": MessageLookupByLibrary.simpleMessage("测试"),
     "delete": MessageLookupByLibrary.simpleMessage("删除"),
     "deleteMultipTip": m21,
     "deleteTip": m22,
@@ -1067,6 +1069,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "paste": MessageLookupByLibrary.simpleMessage("粘贴"),
     "peers": MessageLookupByLibrary.simpleMessage("初始节点"),
     "pickFromAlbum": MessageLookupByLibrary.simpleMessage("从相册选择"),
+    "pin": MessageLookupByLibrary.simpleMessage("置顶"),
     "pinWindow": MessageLookupByLibrary.simpleMessage("窗口置顶"),
     "pleaseBindWebDAV": MessageLookupByLibrary.simpleMessage("请绑定WebDAV"),
     "pleaseEnterScriptName": MessageLookupByLibrary.simpleMessage("请输入脚本名称"),
@@ -1459,6 +1462,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "unknownNetworkError": MessageLookupByLibrary.simpleMessage("未知网络错误"),
     "unmaximize": MessageLookupByLibrary.simpleMessage("向下还原"),
     "unnamed": MessageLookupByLibrary.simpleMessage("未命名"),
+    "unpin": MessageLookupByLibrary.simpleMessage("取消置顶"),
     "unpinWindow": MessageLookupByLibrary.simpleMessage("取消置顶"),
     "upToDate": MessageLookupByLibrary.simpleMessage("已是最新"),
     "update": MessageLookupByLibrary.simpleMessage("更新"),
@@ -1522,6 +1526,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "windscribeDesc": MessageLookupByLibrary.simpleMessage(
       "将 windscribe 的服务器添加为 OpenVPN 配置",
     ),
+    "windscribeFastestFirst": MessageLookupByLibrary.simpleMessage("最快优先"),
     "windscribeListDesc": MessageLookupByLibrary.simpleMessage(
       "Quartz 启动时，如果列表超过 24 小时会自动更新；也可以随时手动更新。",
     ),

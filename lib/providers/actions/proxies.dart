@@ -7,6 +7,7 @@ class _DelayTestTarget {
     required this.key,
     this.logsIn = false,
     this.loginSlot = 0,
+    this.pingHost,
   });
 
   final String proxyName;
@@ -18,6 +19,9 @@ class _DelayTestTarget {
   /// such as Windscribe accept where a burst from one account is turned away.
   final bool logsIn;
   final int loginSlot;
+
+  /// Set for a Windscribe server, which is timed directly and not logged in to.
+  final String? pingHost;
 }
 
 typedef _DelayTestBatch = ({List<Proxy> proxies, String? testUrl});
@@ -134,6 +138,23 @@ class ProxiesAction extends _$ProxiesAction {
     return ref.read(currentProfileProvider)?.selectedMap[groupName] ?? '';
   }
 
+  DelayMap _rankedDelays() {
+    final delays = ref.read(delayDataSourceProvider);
+    final nodes = ref.read(windscribeNodesProvider);
+    if (nodes.isEmpty) return delays;
+    int? rank(String name, int? delay) => switch (nodes[name]) {
+      final server? when delay != null => windscribeRank(server, delay),
+      _ => delay,
+    };
+    return {
+      for (final MapEntry(key: url, :value) in delays.entries)
+        url: {
+          for (final MapEntry(key: name, value: delay) in value.entries)
+            name: rank(name, delay),
+        },
+    };
+  }
+
   Future<void> updateGroups() async {
     try {
       ref.read(groupsProvider.notifier).value = await retry(
@@ -141,7 +162,7 @@ class ProxiesAction extends _$ProxiesAction {
           final sortType = ref.read(
             proxiesStyleSettingProvider.select((state) => state.sortType),
           );
-          final delayMap = ref.read(delayDataSourceProvider);
+          final delayMap = _rankedDelays();
           final testUrl = ref.read(
             appSettingProvider.select((state) => state.testUrl),
           );
@@ -324,6 +345,33 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(sortNumProvider.notifier).add();
   }
 
+  /// Tests only the node [groupName] sends traffic through.
+  Future<void> delayTestSelected(String groupName) async {
+    final group = ref.read(groupsProvider).getGroup(groupName);
+    final selected = ref.read(selectedProxyNameProvider(groupName));
+    final proxy = group?.all.firstWhereOrNull(
+      (proxy) => proxy.name == selected.takeFirstValid([group.now]),
+    );
+    if (proxy != null) await proxyDelayTest(proxy, group?.testUrl);
+  }
+
+  /// Pings the servers of [country], or of every one, whichever profile runs.
+  Future<void> pingWindscribe({String? country}) async {
+    final testUrl = ref.read(realTestUrlProvider());
+    final servers = ref.read(windscribeProvider).servers;
+    await _runTargets([
+      for (final (server, name) in windscribeProxyNames(servers))
+        if (country == null || server.country == country)
+          _DelayTestTarget(
+            proxyName: name,
+            testUrl: testUrl,
+            key: delayTestKey(testUrl, name),
+            pingHost: server.host,
+          ),
+    ]);
+    if (ref.mounted) ref.read(sortNumProvider.notifier).add();
+  }
+
   Future<void> delayTestPageGroup(
     String groupName, {
     bool matchSearch = true,
@@ -359,6 +407,7 @@ class ProxiesAction extends _$ProxiesAction {
     final seen = <String>{};
     final targets = <_DelayTestTarget>[];
     var logins = 0;
+    final windscribe = ref.read(windscribeNodesProvider);
     final types = {
       for (final group in groups)
         for (final proxy in group.all) proxy.name: proxy.type,
@@ -379,8 +428,11 @@ class ProxiesAction extends _$ProxiesAction {
         if (!seen.add(key)) {
           continue;
         }
+        final pingHost = windscribe[state.proxyName]?.host;
         final logsIn =
-            types[state.proxyName]?.toLowerCase().contains('openvpn') ?? false;
+            pingHost == null &&
+            (types[state.proxyName]?.toLowerCase().contains('openvpn') ??
+                false);
         targets.add(
           _DelayTestTarget(
             proxyName: state.proxyName,
@@ -388,6 +440,7 @@ class ProxiesAction extends _$ProxiesAction {
             key: key,
             logsIn: logsIn,
             loginSlot: logsIn ? logins++ : 0,
+            pingHost: pingHost,
           ),
         );
       }
@@ -395,8 +448,14 @@ class ProxiesAction extends _$ProxiesAction {
     return targets;
   }
 
-  Future<void> _runDelayTests(List<_DelayTestBatch> batches) async {
-    final targets = _resolveDelayTestTargets(batches);
+  Future<void> _runDelayTests(List<_DelayTestBatch> batches) {
+    if (ref.read(windscribeProfileActiveProvider)) {
+      unawaited(ref.read(windscribeProvider.notifier).refreshLoads());
+    }
+    return _runTargets(_resolveDelayTestTargets(batches));
+  }
+
+  Future<void> _runTargets(List<_DelayTestTarget> targets) async {
     if (targets.isEmpty) {
       return;
     }
@@ -428,6 +487,15 @@ class ProxiesAction extends _$ProxiesAction {
     }
   }
 
+  Future<Delay?> _measure(_DelayTestTarget target) async {
+    final host = target.pingHost;
+    if (host == null) return _core.getDelay(target.testUrl, target.proxyName);
+    final ping = await _core.ping(host, windscribePingPort);
+    return ping == null
+        ? null
+        : Delay(name: target.proxyName, url: target.testUrl, value: ping);
+  }
+
   Future<void> _runDelayTest(_DelayTestJob job, _DelayTestTarget target) async {
     if (job.cancelled) {
       return;
@@ -441,14 +509,14 @@ class ProxiesAction extends _$ProxiesAction {
         await Future.delayed(loginStagger * target.loginSlot);
       }
       if (job.cancelled) return;
-      var delay = await _core.getDelay(target.testUrl, target.proxyName);
+      var delay = await _measure(target);
       // A tunnel set up on first use spends its first test on the handshake;
       // the retry reuses it. Not for OpenVPN, where it is another login.
       if (delay != null &&
           (delay.value ?? 0) <= 0 &&
           !target.logsIn &&
           !job.cancelled) {
-        delay = await _core.getDelay(target.testUrl, target.proxyName) ?? delay;
+        delay = await _measure(target) ?? delay;
       }
       if (delay != null && !job.cancelled) {
         setDelay(delay);

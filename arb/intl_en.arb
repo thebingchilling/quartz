@@ -1068,5 +1068,10 @@
   "autoTunnelNoWifi": "No Wi-Fi networks found",
   "autoTunnelNoWifiDesc": "Allow location so Quartz can see nearby networks, or type a name above.",
   "killSwitch": "Kill switch",
-  "killSwitchDesc": "If the connection drops on its own, block the internet while Quartz reconnects. Disconnecting yourself never blocks."
+  "killSwitchDesc": "If the connection drops on its own, block the internet while Quartz reconnects. Disconnecting yourself never blocks.",
+  "delayTestSelected": "Test",
+  "delayTestAll": "All",
+  "pin": "Pin",
+  "unpin": "Unpin",
+  "windscribeFastestFirst": "Fastest first"
 }

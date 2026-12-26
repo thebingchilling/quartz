@@ -5,6 +5,8 @@ import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/windscribe/windscribe.dart';
+import 'package:fl_clash/features/windscribe/windscribe_store.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -547,6 +549,52 @@ void main() {
       final picked = container.read(currentProfileProvider)?.selectedMap;
       expect(picked?['PROXY'], 'Freesocks');
       expect(picked?.containsKey('Auto'), isFalse);
+    });
+
+    test('a Windscribe node is pinged, never logged in to', () async {
+      const server = WindscribeServer(
+        country: 'New Zealand',
+        countryCode: 'NZ',
+        name: 'Auckland',
+        datacenterId: 99,
+        iata: 'AKL',
+        premium: true,
+        usage: 5,
+      );
+      when(() => core.ping(any(), any())).thenAnswer((_) async => 9);
+      final container = ProviderContainer(
+        overrides: [
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          profilesProvider.overrideWith(
+            () => TestProfiles([_selectedProfile('Auckland')]),
+          ),
+          currentProfileIdProvider.overrideWithBuild((_, _) => 1),
+          windscribeNodesProvider.overrideWithValue({'Auckland': server}),
+          windscribeProfileActiveProvider.overrideWithValue(false),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(appSettingProvider.notifier).value = const AppSettingProps(
+        testUrl: _testUrl,
+      );
+      container
+          .read(groupsProvider.notifier)
+          .update(
+            (_) => [
+              _group('Proxy', const [
+                Proxy(name: 'Auckland', type: 'OpenVPN'),
+                Proxy(name: 'Other', type: 'OpenVPN'),
+              ]),
+            ],
+          );
+
+      await actionOf(container).delayTestSelected('Proxy');
+
+      verify(() => core.ping('akl-99.whiskergalaxy.com', 443)).called(1);
+      verifyNever(() => core.asyncTestDelay(any(), any()));
+      expect(container.read(delayDataSourceProvider)[_testUrl], {
+        'Auckland': 9,
+      });
     });
 
     test('a failed test runs once more, except on OpenVPN', () async {
