@@ -1004,24 +1004,6 @@
   "windscribeLocationsEmpty": "Update the server list to choose a location.",
   "dashboardWidth": "Width",
   "dashboardHeight": "Height (rows)",
-  "converter": "Config converter",
-  "converterDesc": "WireGuard and OpenVPN configs as a Clash profile",
-  "converterHint": "Paste a WireGuard (.conf, AmneziaWG too) or OpenVPN (.ovpn) config, or open the file. Add as many as you like; they become one profile.",
-  "converterConfig": "Config",
-  "converterFromFile": "Open a file",
-  "converterName": "Name",
-  "converterAdd": "Add",
-  "converterAdded": "Added",
-  "converterProfileName": "Profile name",
-  "converterCreate": "Create profile",
-  "converterDone": "Added the profile {name}",
-  "@converterDone": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "autoTunnelAddApp": "Add app",
   "autoTunnelServer": "Server",
   "autoTunnelKeepServer": "Keep the selected server",

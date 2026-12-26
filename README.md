@@ -15,7 +15,6 @@ A VPN client for Android and Windows built on the Clash engine (stock mihomo).
 - Runs any Clash profile, subscription link, proxy list or share-link list as a full VPN.
 - Generates free Cloudflare **warp** profiles (WireGuard or AmneziaWG) and keeps them renewed.
 - Turns **windscribe**'s servers into a profile you can switch by country.
-- Converts WireGuard and OpenVPN config files into a profile.
 - **Auto-tunnel**: rules that connect or disconnect by Wi-Fi, SIM and open apps, with a kill switch.
 - Per-app bypass, IPv6, node summaries, and a network card that shows where you connect from.
 

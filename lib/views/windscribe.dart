@@ -391,6 +391,37 @@ class WindscribeLocationsView extends ConsumerWidget {
   }
 }
 
+/// One of two choices stacked in the bar, short enough that both fit a row.
+class _BarOption extends StatelessWidget {
+  const _BarOption({
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String tooltip;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(72, 32),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        onPressed: onPressed,
+        iconAlignment: IconAlignment.end,
+        icon: const GlyphIcon(AppGlyphs.chevronDown, size: 16),
+        label: Text(label),
+      ),
+    );
+  }
+}
+
 /// Puts the chosen location and a way to change it above the proxies.
 class WindscribeProxiesHeader extends ConsumerWidget {
   const WindscribeProxiesHeader({super.key, required this.child});
@@ -445,65 +476,66 @@ class WindscribeProxiesHeader extends ConsumerWidget {
     return ProxiesTopBar(
       bar: CommonCard(
         radius: AppCorner.xl,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: Row(
-                children: [
-                  TextButton.icon(
-                    onPressed: isLoading
-                        ? null
-                        : () => globalState.loadingRun(
-                            store.refresh,
-                            title: l.windscribeUpdate,
-                            tag: LoadingTag.profiles,
-                          ),
-                    icon: const GlyphIcon(AppGlyphs.sync),
-                    label: Text(l.windscribeRefresh),
-                  ),
-                  const Spacer(),
-                  TextButton.icon(
-                    onPressed: isLoading
-                        ? null
-                        : () => pick<WindscribeProto>(
-                            l.windscribeProtocol,
-                            WindscribeProto.values,
-                            settings.proto,
-                            (proto) => proto.name.toUpperCase(),
-                            (proto) =>
-                                store.applyOptions(proto: proto, port: 443),
-                          ),
-                    icon: const GlyphIcon(AppGlyphs.chevronDown),
-                    label: Text(settings.proto.name.toUpperCase()),
-                  ),
-                  TextButton.icon(
-                    onPressed: isLoading
-                        ? null
-                        : () => pick<int>(
-                            l.windscribePort,
-                            settings.proto.ports,
-                            settings.port,
-                            (port) => '$port',
-                            (port) => store.applyOptions(port: port),
-                          ),
-                    icon: const GlyphIcon(AppGlyphs.chevronDown),
-                    label: Text('${settings.port}'),
-                  ),
-                ],
+            Expanded(
+              child: ListItem(
+                padding: const EdgeInsets.only(left: 16, right: 8),
+                minTileHeight: 72,
+                leading: _Flag(code),
+                title: Text(country ?? l.windscribe),
+                subtitle: Text(l.windscribeChangeCountry),
+                onTap: () => BaseNavigator.push<void>(
+                  context,
+                  const WindscribeLocationsView(),
+                ),
               ),
             ),
-            ListItem(
-              leading: _Flag(code),
-              title: Text(country ?? l.windscribe),
-              subtitle: Text(l.windscribeChangeCountry),
-              trailing: const GlyphIcon(AppGlyphs.chevronForward),
-              onTap: () => BaseNavigator.push<void>(
-                context,
-                const WindscribeLocationsView(),
-              ),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _BarOption(
+                  label: settings.proto.name.toUpperCase(),
+                  tooltip: l.windscribeProtocol,
+                  onPressed: isLoading
+                      ? null
+                      : () => pick<WindscribeProto>(
+                          l.windscribeProtocol,
+                          WindscribeProto.values,
+                          settings.proto,
+                          (proto) => proto.name.toUpperCase(),
+                          (proto) =>
+                              store.applyOptions(proto: proto, port: 443),
+                        ),
+                ),
+                _BarOption(
+                  label: '${settings.port}',
+                  tooltip: l.windscribePort,
+                  onPressed: isLoading
+                      ? null
+                      : () => pick<int>(
+                          l.windscribePort,
+                          settings.proto.ports,
+                          settings.port,
+                          (port) => '$port',
+                          (port) => store.applyOptions(port: port),
+                        ),
+                ),
+              ],
             ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              tooltip: l.windscribeRefresh,
+              onPressed: isLoading
+                  ? null
+                  : () => globalState.loadingRun(
+                      store.refresh,
+                      title: l.windscribeUpdate,
+                      tag: LoadingTag.profiles,
+                    ),
+              icon: const GlyphIcon(AppGlyphs.refresh, fill: 1),
+            ),
+            const SizedBox(width: 12),
           ],
         ),
       ),

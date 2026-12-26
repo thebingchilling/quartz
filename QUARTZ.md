@@ -99,14 +99,14 @@ Dropped (VPN-only use doesn't need them):
   connection (`directPositionProvider`: memory only, forgotten when the network changes) to the
   server's airport (`windscribe_airports.dart`), and is left out for locations Windscribe marks as
   not physical. A delay test also refreshes the loads, without touching the profile. Load stays out of the profile, whose every change
-  reconnects. On the proxies page a bar has buttons to refresh the server list and change
-  protocol or port (a rewrite from the saved list, no download) above the country. The list
+  reconnects. On the proxies page a single bar shows the country, protocol over port
+  (changing either rewrites from the saved list, no download) and a button to refresh the server list. The list
   refreshes at startup when it is over 24 hours old, or by hand.
 - **No excess logins (standing rule):** nothing contacts Windscribe or WARP on its own beyond
   that daily list refresh and the login-free pings of the servers on a page the user has open.
   Delay tests run only when asked, every node of a group together, with OpenVPN logins started a second apart; a failed test runs once more on the tunnel the first attempt set
   up, never an OpenVPN one; a rewrite that leaves the Windscribe profile unchanged doesn't re-apply it (an apply
-  reconnects); converted OpenVPN nodes stay out of the automatic url-test group; WARP's
+  reconnects); WARP's
   registration API is only called to generate, regenerate or delete.
 - **Auto-tunnel and kill switch** (Settings → Quartz → Auto-tunnel, Android and Windows): a
   list of **rules**, each IF networks (any Wi-Fi, a named Wi-Fi with `*`/`?` wildcards, and on
@@ -149,9 +149,6 @@ Dropped (VPN-only use doesn't need them):
 - **Windows access control picker** (`lib/views/program_picker.dart`): running programs
   (`lib/features/app_bypass/windows_programs.dart`) and chosen ones, chosen first, plus Browse
   for an `.exe`.
-- **Config converter** (Settings → Quartz → Config converter, `lib/features/converter`):
-  WireGuard/AmneziaWG `.conf` and OpenVPN `.ovpn` files (pasted or opened, several at once)
-  become one Clash profile with a PROXY group (and an auto group for more than one).
 - **Windows updates** install silently and start Quartz again, like Android's.
 - **Standalone Windows EXE** (`quartz-windows-amd64-portable.exe`,
   `services/launcher`): one file that embeds the release zip, unpacks it on first run to
@@ -234,7 +231,7 @@ Where the two differ on purpose:
 | Platform-only settings | VPN options, Quick Settings tile, hide from recents | TUN and system proxy options, hotkeys, start at login |
 
 Everything else, including the auto-tunnel rules, categories, end actions and kill switch per
-rule, WARP, Windscribe, the converter, node summaries, the network card, delay tests and the
+rule, WARP, Windscribe, node summaries, the network card, delay tests and the
 updater, is the same code on both.
 
 ## Builds

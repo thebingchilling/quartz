@@ -389,8 +389,8 @@ final coreController = CoreController();
 }
 
 /// Proxies in no group end up only in mihomo's built-in GLOBAL, which the
-/// proxies page hides, so a list of them gets the config converter's PROXY
-/// group with an Auto pick and everything routed through it.
+/// proxies page hides, so a list of them gets a PROXY group
+/// with an Auto pick and everything routed through it.
 @visibleForTesting
 Map<String, dynamic>? withProxyGroup(Object? config) {
   if (config is! Map) return null;

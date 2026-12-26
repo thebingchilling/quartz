@@ -6,6 +6,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/views.dart';
+import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -174,6 +175,38 @@ void main() {
       tester.getCenter(find.text('Test')).dx,
       greaterThan(tester.getCenter(find.text('All')).dx),
     );
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the proxies bar is one row, protocol stacked over port', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      const WindscribeProxiesHeader(child: SizedBox.expand()),
+    );
+
+    final country = tester.getCenter(find.text('Albania'));
+    final proto = tester.getRect(find.widgetWithText(TextButton, 'UDP'));
+    final port = tester.getRect(find.widgetWithText(TextButton, '443'));
+    final refresh = tester.getRect(
+      find.ancestor(
+        of: find.byTooltip('Refresh'),
+        matching: find.byType(IconButton),
+      ),
+    );
+    final bar = tester.getRect(find.byType(CommonCard));
+    expect(proto.bottom, lessThanOrEqualTo(port.top));
+    expect(proto.top, greaterThanOrEqualTo(bar.top));
+    expect(port.bottom, lessThanOrEqualTo(bar.bottom));
+    expect(refresh.left, greaterThan(port.right));
+    expect(country.dx, lessThan(proto.left));
+    expect(refresh.center.dy, moreOrLessEquals(bar.center.dy, epsilon: 1));
+    expect(bar.height, lessThan(100));
+
+    await tester.tap(find.text('UDP'));
+    await tester.pumpAndSettle();
+    expect(find.text('TCP'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
