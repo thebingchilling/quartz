@@ -156,6 +156,15 @@ void main() {
   ) async {
     await pumpPage(tester, const ProxiesView());
 
+    Size buttonSize(String label) => tester.getSize(
+      find.ancestor(
+        of: find.text(label),
+        matching: find.byType(FloatingActionButton),
+      ),
+    );
+    expect(buttonSize('Test').height, 56);
+    expect(buttonSize('All'), const Size.square(48));
+
     await tester.tap(find.text('Test'));
     await tester.tap(find.text('All'));
     await tester.pump();

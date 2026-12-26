@@ -173,6 +173,7 @@ class _DelayTestButtons extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
+    final colorScheme = context.colorScheme;
     final groupName = ref.watch(
       proxiesTabControllerStateProvider.select(
         (state) => state.currentGroupName,
@@ -184,29 +185,29 @@ class _DelayTestButtons extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FilledButton.tonal(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 32),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            textStyle: context.textTheme.labelMedium,
+        SizedBox.square(
+          dimension: 48,
+          child: ElasticButton(
+            enabled: !testingAll,
+            child: FloatingActionButton(
+              heroTag: null,
+              backgroundColor: colorScheme.secondaryContainer,
+              foregroundColor: colorScheme.onSecondaryContainer,
+              onPressed: testingAll ? null : onTestAll,
+              child: testingAll
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CommonCircleLoading(),
+                    )
+                  : Text(l.delayTestAll, style: context.textTheme.labelLarge),
+            ),
           ),
-          onPressed: testingAll ? null : onTestAll,
-          child: testingAll
-              ? const SizedBox.square(
-                  dimension: 16,
-                  child: CommonCircleLoading(),
-                )
-              : Text(l.delayTestAll),
         ),
         const SizedBox(width: 8),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-          ),
+        CommonFloatingActionButton(
           onPressed: onTestSelected,
-          icon: const GlyphIcon(AppGlyphs.bolt, fill: 1, size: 18),
-          label: Text(l.delayTestSelected),
+          icon: const GlyphIcon(AppGlyphs.bolt, fill: 1),
+          label: l.delayTestSelected,
         ),
       ],
     );

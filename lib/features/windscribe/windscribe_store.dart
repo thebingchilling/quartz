@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/auto_tunnel/auto_tunnel.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/ip_details.dart';
@@ -207,16 +206,6 @@ final windscribeCountriesProvider =
     });
 
 const _unranked = 1 << 30;
-
-/// Windscribe cards say all they have to in the compact height, which stands
-/// in for the default one.
-final proxyCardTypeProvider = Provider<ProxyCardType>((ref) {
-  final type = ref.watch(proxiesStyleSettingProvider.select((s) => s.cardType));
-  return type == ProxyCardType.shrink &&
-          ref.watch(windscribeProfileActiveProvider)
-      ? ProxyCardType.min
-      : type;
-});
 
 final windscribeProvider =
     NotifierProvider<WindscribeNotifier, WindscribeSettings>(

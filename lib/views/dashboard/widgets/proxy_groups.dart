@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/features/windscribe/windscribe_store.dart';
 import 'package:fl_clash/icons/icons.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -160,9 +159,10 @@ class _ProxyGroupSheetState extends ConsumerState<_ProxyGroupSheet> {
     final isDelayTesting = ref.watch(
       delayTestingGroupsProvider.select((state) => state.contains(groupName)),
     );
-    final cardType = ref.watch(proxyCardTypeProvider);
-    final layout = ref.watch(
-      proxiesStyleSettingProvider.select((state) => state.layout),
+    final (cardType, layout) = ref.watch(
+      proxiesStyleSettingProvider.select(
+        (state) => (state.cardType, state.layout),
+      ),
     );
     final appLocalizations = context.appLocalizations;
     return CommonScaffold(
