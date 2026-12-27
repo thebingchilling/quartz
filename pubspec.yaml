@@ -75,6 +75,8 @@ dependencies:
     path: plugins/rust_api
   setup:
     path: plugins/setup
+  root_options:
+    path: plugins/root_options
 dev_dependencies:
   flutter_test:
     sdk: flutter

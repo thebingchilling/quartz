@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/features/root_options/root_options_view.dart';
 import 'package:fl_clash/icons/icons.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
@@ -73,6 +74,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         if (system.isAndroid || system.isWindows) const _AccessItem(),
         const _WarpItem(),
         const _WindscribeItem(),
+        ...rootOptionsItems(context, ref),
       ],
     );
   }
