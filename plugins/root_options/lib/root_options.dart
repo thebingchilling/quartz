@@ -20,7 +20,7 @@ class RootModuleStatus {
       return null;
     }
     return RootModuleStatus(
-      version: map['version'] as String? ?? '',
+      version: '${map['version'] ?? ''}',
       hotspot: _checks(map['hotspot']),
       mock: _checks(map['mock']),
     );
@@ -35,7 +35,7 @@ class RootModuleStatus {
   static RootChecks _checks(Object? value) => {
     if (value is Map)
       for (final MapEntry(:key, value: missing) in value.entries)
-        '$key': (missing as List?)?.cast<String>(),
+        '$key': missing is List ? [for (final name in missing) '$name'] : null,
   };
 }
 
@@ -50,7 +50,9 @@ abstract final class RootOptions {
   static Future<RootModuleStatus?> status() async {
     if (!Platform.isAndroid) return null;
     return RootModuleStatus.fromMap(
-      await _channel.invokeMapMethod<Object?, Object?>('status'),
+      await _channel
+          .invokeMapMethod<Object?, Object?>('status')
+          .timeout(const Duration(seconds: 10)),
     );
   }
 }

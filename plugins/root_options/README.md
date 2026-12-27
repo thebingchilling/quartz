@@ -10,3 +10,7 @@ To remove it, delete those.
 
 The channel's `status` asks the module's provider, which pings the module's code inside Android's
 own processes. No answer means no menu, whether the module is missing, off or loaded too late.
+
+The module must never be able to hurt Quartz: the call goes through an unstable provider client (with
+a stable one Android kills the caller, VPN included, when the provider's process dies), only the
+module's own package is asked, only plain values cross the channel, and Dart gives up after 10 s.

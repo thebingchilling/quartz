@@ -56,6 +56,17 @@ void main() {
     expect(status.mock['cell'], isNull);
   });
 
+  test('a malformed report never throws or counts as supported', () {
+    final status = RootModuleStatus.fromMap({
+      ..._report(),
+      'version': 7,
+      'hotspot': {'upstream': 'yes'},
+      'mock': 'all',
+    })!;
+    expect(status.hotspot.supported, isFalse);
+    expect(status.mock.supported, isFalse);
+  });
+
   testWidgets('no menu entry without the module, or when asking it fails', (
     tester,
   ) async {
