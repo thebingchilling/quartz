@@ -1,28 +1,21 @@
 package app.quartz.mock_location
 
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import io.flutter.embedding.engine.plugins.FlutterPlugin
-import io.flutter.embedding.engine.plugins.activity.ActivityAware
-import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugin.common.PluginRegistry
 
 class MockLocationPlugin :
     FlutterPlugin,
-    ActivityAware,
-    MethodChannel.MethodCallHandler,
-    PluginRegistry.ActivityResultListener {
+    MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
     private lateinit var context: Context
     private lateinit var settings: MockSettings
     private lateinit var providers: MockProviders
-    private var activity: ActivityPluginBinding? = null
-    private var picking: MethodChannel.Result? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -51,8 +44,9 @@ class MockLocationPlugin :
                 settings.tunnel = call.point()
                 result.success(status())
             }
-            "pick" -> pick(call, result)
-            "openDeveloperOptions" -> result.success(openDeveloperOptions())
+            "openMaps" -> result.success(openMaps())
+            "openDeveloperOptions" ->
+                result.success(open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
             else -> result.notImplemented()
         }
     }
@@ -84,61 +78,15 @@ class MockLocationPlugin :
         return status()
     }
 
-    private fun pick(call: MethodCall, result: MethodChannel.Result) {
-        val host = activity?.activity
-        if (host == null || picking != null) return result.success(null)
-        picking = result
-        val intent = Intent(host, MapPickerActivity::class.java)
-            .putExtra(MapPickerActivity.LABEL, call.argument<String>("label"))
-            .putExtra(MapPickerActivity.NOT_READY, call.argument<String>("notReady"))
-        settings.custom?.let { intent.putExtra(MapPickerActivity.START, "${it.latitude},${it.longitude}") }
-        host.startActivityForResult(intent, PICK)
+    private fun open(intent: Intent) = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != PICK) return false
-        val point = data.takeIf { resultCode == Activity.RESULT_OK }?.let {
-            mapOf(
-                "latitude" to it.getDoubleExtra(MapPickerActivity.LATITUDE, 0.0),
-                "longitude" to it.getDoubleExtra(MapPickerActivity.LONGITUDE, 0.0),
-            )
-        }
-        picking?.success(point)
-        picking = null
-        return true
-    }
-
-    private fun openDeveloperOptions(): Boolean {
-        val flag = Intent.FLAG_ACTIVITY_NEW_TASK
-        return try {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(flag))
-            true
-        } catch (_: ActivityNotFoundException) {
-            false
-        }
-    }
-
-    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
-        activity = binding
-        binding.addActivityResultListener(this)
-    }
-
-    override fun onDetachedFromActivity() {
-        activity?.removeActivityResultListener(this)
-        activity = null
-        picking?.success(null)
-        picking = null
-    }
-
-    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) =
-        onAttachedToActivity(binding)
-
-    override fun onDetachedFromActivityForConfigChanges() {
-        activity?.removeActivityResultListener(this)
-        activity = null
-    }
-
-    private companion object {
-        const val PICK = 0x4d4c
+    private fun openMaps(): Boolean {
+        fun maps() = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps"))
+        return open(maps().setPackage("com.google.android.apps.maps")) || open(maps())
     }
 }

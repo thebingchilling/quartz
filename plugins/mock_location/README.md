@@ -5,8 +5,9 @@ picked by the user under Developer options, stand in for the phone's location.
 
 - **Match the VPN**: the location of the connected tunnel's exit, from the lookup the Network card
   already makes. Without a tunnel the phone gives its real location.
-- **Custom location**: a point picked on Google Maps, or pasted as coordinates or a full link. It
-  runs whether or not a VPN is connected.
+- **Custom location**: a point pasted as coordinates or a Google Maps link. A short link is followed to
+  the full one, through Google's addresses only. A named place shared from Google's app often has no
+  coordinates in its link and is refused. It runs whether or not a VPN is connected.
 
 The service repeats the location every second. It gives the real one back when turned off and for the
 length of a phone call, so an emergency call isn't answered with a made-up place. Android can only show

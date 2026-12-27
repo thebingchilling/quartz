@@ -9,6 +9,7 @@ import 'package:mock_location/mock_location.dart';
 
 import 'mock_location_provider.dart';
 import 'mock_location_strings.dart';
+import 'mock_place_field.dart';
 
 /// The entry in Quartz's settings.
 class MockLocationItem extends StatelessWidget {
@@ -30,6 +31,7 @@ class MockLocationView extends ConsumerStatefulWidget {
 }
 
 class _MockLocationViewState extends ConsumerState<MockLocationView> {
+  final _placeFocus = FocusNode();
   late final Timer _refresh;
 
   MockLocationNotifier get _notifier => ref.read(mockLocationProvider.notifier);
@@ -46,6 +48,7 @@ class _MockLocationViewState extends ConsumerState<MockLocationView> {
   @override
   void dispose() {
     _refresh.cancel();
+    _placeFocus.dispose();
     super.dispose();
   }
 
@@ -53,26 +56,11 @@ class _MockLocationViewState extends ConsumerState<MockLocationView> {
     if (on && mode == MockMode.custom) {
       final custom = ref.read(mockLocationProvider).value?.custom;
       if (custom == null) {
-        unawaited(_pick(turnOn: true));
+        _placeFocus.requestFocus();
         return;
       }
     }
     unawaited(_notifier.setMode(on ? mode : MockMode.off));
-  }
-
-  Future<void> _pick({bool turnOn = false}) async {
-    final strings = MockLocationStrings.of(context);
-    final point = await ref
-        .read(mockLocationPlatformProvider)
-        .pick(label: strings.useThis, notReady: strings.notReady);
-    if (point == null || !mounted) return;
-    await _notifier.setCustom(point);
-    if (turnOn && mounted) await _notifier.setMode(MockMode.custom);
-  }
-
-  void _enter(String? text) {
-    final point = MockPoint.parse(text ?? '');
-    if (point != null) unawaited(_notifier.setCustom(point));
   }
 
   @override
@@ -126,24 +114,15 @@ class _MockLocationViewState extends ConsumerState<MockLocationView> {
             items: [
               ListItem(
                 leading: const GlyphIcon(AppGlyphs.openExternal),
-                title: Text(strings.pick),
-                subtitle: status.custom == null
-                    ? null
-                    : Text('${status.custom}'),
-                onTap: () => unawaited(_pick()),
+                title: Text(strings.openMaps),
+                subtitle: Text(strings.openMapsDesc),
+                onTap: () => unawaited(
+                  ref.read(mockLocationPlatformProvider).openMaps(),
+                ),
               ),
-              ListItem.input(
-                leading: const GlyphIcon(AppGlyphs.edit),
-                title: Text(strings.enter),
-                subtitle: Text(strings.enterHint),
-                dialogTitle: strings.enter,
-                value: status.custom == null ? '' : '${status.custom}',
-                validator: (text) => MockPoint.parse(text ?? '') == null
-                    ? strings.enterInvalid
-                    : null,
-                onChanged: _enter,
-              ),
+              MockPlaceField(focusNode: _placeFocus),
             ],
+            footer: strings.place(status.custom),
           ),
         ],
       ),

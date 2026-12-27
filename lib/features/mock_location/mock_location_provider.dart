@@ -52,6 +52,12 @@ class MockLocationNotifier extends AsyncNotifier<MockStatus> {
   Future<void> setCustom(MockPoint point) =>
       _run(() => _platform.setCustom(point));
 
+  /// Without a place there is nothing to mock, so the custom mode ends too.
+  Future<void> clearCustom() async {
+    if (state.value?.mode == MockMode.custom) await setMode(MockMode.off);
+    await _run(() => _platform.setCustom(null));
+  }
+
   Future<void> refresh() => _run(_platform.status);
 
   Future<void> _run(Future<MockStatus> Function() call) async {

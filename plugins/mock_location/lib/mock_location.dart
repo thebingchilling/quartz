@@ -20,7 +20,9 @@ class MockPoint {
     return MockPoint(latitude.toDouble(), longitude.toDouble());
   }
 
-  /// A Maps link's place comes before the middle of its map.
+  /// The middle of the map counts only in a link to a map alone: a place's own
+  /// can be far from it. A route names no single place, and an address such as
+  /// "12, 5 Main Street" is no pair of coordinates.
   static MockPoint? parse(String text) {
     var decoded = text.trim();
     try {
@@ -28,11 +30,17 @@ class MockPoint {
     } on ArgumentError {
       decoded = text.trim();
     }
+    if (decoded.contains('/maps/dir/') && !decoded.contains('destination=')) {
+      return null;
+    }
     const number = r'(-?\d{1,3}(?:\.\d+)?)';
+    const pair = '$number,[\\s+]*$number';
     for (final pattern in [
       '!3d$number!4d$number',
-      '/@$number,$number',
-      '[?&](?:q|query|ll|destination)=$number,\\s*\\+?$number',
+      '/maps/(?:search|place)/$pair(?=[/?#]|\$)',
+      '[?&](?:q|query|destination)=(?:loc:)?$pair(?=[&#(]|\\+\\(|\$)',
+      '/maps/@$number,$number,',
+      '[?&]ll=$pair(?=[&#]|\$)',
       '^$number\\s*[,\\s]\\s*$number\$',
     ]) {
       final match = RegExp(pattern).firstMatch(decoded);
@@ -119,23 +127,15 @@ class MockLocation {
 
   Future<MockStatus> setMode(MockMode mode) => _call('setMode', mode.name);
 
-  Future<MockStatus> setCustom(MockPoint point) =>
-      _call('setCustom', point.toMap());
+  Future<MockStatus> setCustom(MockPoint? point) =>
+      _call('setCustom', point?.toMap() ?? const <String, double>{});
 
   /// Null while there is no connected tunnel, which gives the real location.
   Future<MockStatus> setTunnel(MockPoint? point) =>
       _call('setTunnel', point?.toMap() ?? const <String, double>{});
 
-  Future<MockPoint?> pick({
-    required String label,
-    required String notReady,
-  }) async {
-    final map = await _channel.invokeMapMethod<Object?, Object?>('pick', {
-      'label': label,
-      'notReady': notReady,
-    });
-    return MockPoint.of(map?['latitude'], map?['longitude']);
-  }
+  /// The app, or the browser without it.
+  Future<void> openMaps() => _channel.invokeMethod<bool>('openMaps');
 
   Future<void> openDeveloperOptions() =>
       _channel.invokeMethod<bool>('openDeveloperOptions');

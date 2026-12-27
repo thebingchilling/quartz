@@ -201,7 +201,7 @@ Dropped (VPN-only use doesn't need them):
 
 - **Mock location** (Settings → Quartz → Mock location, Android only): uses Android's own mock
   location feature, without root, once the user picks Quartz under Developer options. It mocks either
-  the connected tunnel's exit, and only while connected, or a point picked on Google Maps, connected or
+  the connected tunnel's exit, and only while connected, or a pasted Google Maps link, connected or
   not. A phone call always gets the real location. Apps can tell a mocked location from a real one. It
   is a self-contained add-on, `plugins/mock_location` and `lib/features/mock_location`, with its own
   text; `plugins/mock_location/README.md` lists what connects it.
