@@ -75,8 +75,6 @@ dependencies:
     path: plugins/rust_api
   setup:
     path: plugins/setup
-  mock_location:
-    path: plugins/mock_location
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/features/mock_location/mock_location_provider.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/service.dart';
@@ -46,7 +45,6 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
         }
       }
     });
-    ref.listenManual(mockLocationProvider, (_, _) {});
     service?.addListener(this);
     app?.onPackagesChanged = _reloadPackages;
   }
