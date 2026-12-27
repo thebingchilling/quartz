@@ -13,7 +13,10 @@ length of a phone call, so an emergency call isn't answered with a made-up place
 apps that a location is mocked; it can't hide that without root.
 
 If Android kills Quartz, the last location stays in place until the service or Quartz starts again, or
-the phone restarts.
+the phone restarts. After a restart, Quartz has to be opened once for the mock to go on.
+
+Match the VPN learns a new exit only while Quartz's screens are alive. If the VPN changes servers without
+them, the last known exit stays until Quartz is opened.
 
 What connects the add-on to the rest of Quartz, and so what to remove with it:
 

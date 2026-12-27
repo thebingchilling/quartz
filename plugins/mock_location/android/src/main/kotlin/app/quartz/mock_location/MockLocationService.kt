@@ -54,10 +54,10 @@ class MockLocationService : Service() {
         val point = point()
         state = try {
             when {
-                !providers.allowed -> State.NOT_ALLOWED.also { providers.clear() }
+                !providers.allowed -> rest(State.NOT_ALLOWED)
                 // An emergency call may need to tell where the phone really is.
-                inPhoneCall() -> State.CALL.also { providers.clear() }
-                point == null -> State.WAITING.also { providers.clear() }
+                inPhoneCall() -> rest(State.CALL)
+                point == null -> rest(State.WAITING)
                 else -> State.MOCKING.also { providers.report(point) }
             }
         } catch (_: SecurityException) {
@@ -68,6 +68,9 @@ class MockLocationService : Service() {
         }
         handler.postDelayed(beat, BEAT_MILLIS)
     }
+
+    /** Gives the real location back, once rather than every second. */
+    private fun rest(next: State) = next.also { if (state != next) providers.clear() }
 
     private fun point() = when (settings.mode) {
         MockSettings.CUSTOM -> settings.custom

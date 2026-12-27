@@ -180,6 +180,25 @@ void main() {
     expect(platform.tunnel, isNull);
   });
 
+  testWidgets('the location looked up before connecting is never used', (
+    tester,
+  ) async {
+    final platform = _FakePlatform(mode: MockMode.tunnel);
+    final container = _container(platform);
+    container.listen(ipDetailsProvider, (_, _) {});
+    container.listen(mockLocationProvider, (_, _) {});
+    await tester.pump(const Duration(milliseconds: 1));
+
+    container.read(_started.notifier).set(true);
+    await tester.pumpAndSettle();
+    expect(platform.tunnel, isNull);
+
+    final lookup = container.read(ipDetailsProvider.notifier) as _FakeLookup;
+    lookup.moveTo(35.6, 139.7);
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(platform.tunnel, const MockPoint(35.6, 139.7));
+  });
+
   testWidgets('a custom location ignores the VPN', (tester) async {
     final platform = _FakePlatform(mode: MockMode.custom)..custom = paris;
     final container = _container(platform);

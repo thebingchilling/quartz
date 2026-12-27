@@ -19,6 +19,9 @@ final mockLocationProvider =
 class MockLocationNotifier extends AsyncNotifier<MockStatus> {
   ProviderSubscription<AsyncValue<IpDetails>>? _lookup;
 
+  /// Where the phone really was just before connecting.
+  IpDetails? _beforeStart;
+
   MockLocation get _platform => ref.read(mockLocationPlatformProvider);
 
   @override
@@ -29,7 +32,13 @@ class MockLocationNotifier extends AsyncNotifier<MockStatus> {
     ref.onDispose(lifecycle.dispose);
     ref.onDispose(() => _lookup?.close());
     ref.listen(isStartProvider, (_, started) {
-      if (!started) unawaited(_run(() => _platform.setTunnel(null)));
+      if (started) {
+        _beforeStart = ref.exists(ipDetailsProvider)
+            ? ref.read(ipDetailsProvider).value
+            : null;
+      } else {
+        unawaited(_run(() => _platform.setTunnel(null)));
+      }
       _followTunnel();
     });
     listenSelf((previous, next) {
@@ -63,6 +72,7 @@ class MockLocationNotifier extends AsyncNotifier<MockStatus> {
   /// real location between two servers.
   void _onExit(AsyncValue<IpDetails>? _, AsyncValue<IpDetails> next) {
     if (next is! AsyncData<IpDetails> || next.isLoading) return;
+    if (identical(next.value, _beforeStart)) return;
     final point = MockPoint.of(next.value.latitude, next.value.longitude);
     if (point == null) return;
     unawaited(_run(() => _platform.setTunnel(point)));
