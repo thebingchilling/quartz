@@ -199,11 +199,12 @@ Dropped (VPN-only use doesn't need them):
   (`lib/features/app_bypass/app_bypass.dart`): `PROCESS-NAME,<exe>,DIRECT` per blacklisted
   program, or one `NOT,((OR,(...))),DIRECT` for a whitelist.
 
-- **Root options** (Settings → Quartz → Root options, Android only): shown only while the separate
-  Quartz Bridge module for Vector (`root/quartz-bridge` in `thebingchilling/apps`) answers from inside
-  Android. Quartz itself never uses root. It is a self-contained add-on, `plugins/root_options` and
-  `lib/features/root_options`, with its own text; `plugins/root_options/README.md` lists what
-  connects it. So far the page only reports what the phone supports.
+- **Mock location** (Settings → Quartz → Mock location, Android only): uses Android's own mock
+  location feature, without root, once the user picks Quartz under Developer options. It mocks either
+  the connected tunnel's exit, and only while connected, or a point picked on Google Maps, connected or
+  not. A phone call always gets the real location. Apps can tell a mocked location from a real one. It
+  is a self-contained add-on, `plugins/mock_location` and `lib/features/mock_location`, with its own
+  text; `plugins/mock_location/README.md` lists what connects it.
 
 - **Nothing that looks like a stealer or dropper (standing rule):** Windows Defender
   quarantined the portable EXE as a trojan once the app listed saved Wi-Fi profiles (first with
@@ -231,7 +232,7 @@ Where the two differ on purpose:
 | Auto-tunnel with the UI closed | the service keeps switching | runs while Quartz is in the tray, where it starts at login |
 | Kill switch with Quartz closed | ends with the process (system "Block connections without VPN" covers it) | the Helper's firewall keeps blocking |
 | Access control | per-app VPN; User and System apps tabs | `PROCESS-NAME` rules; running programs plus Browse |
-| Platform-only settings | VPN options, Quick Settings tile, hide from recents, Root options | TUN and system proxy options, hotkeys, start at login |
+| Platform-only settings | VPN options, Quick Settings tile, hide from recents, Mock location | TUN and system proxy options, hotkeys, start at login |
 
 Everything else, including the auto-tunnel rules, categories, end actions and kill switch per
 rule, WARP, Windscribe, node summaries, the network card, delay tests and the

@@ -885,6 +885,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.4.2"
+  mock_location:
+    dependency: "direct main"
+    description:
+      path: "plugins/mock_location"
+      relative: true
+    source: path
+    version: "0.0.1"
   mockito:
     dependency: transitive
     description:
@@ -1148,13 +1155,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.0.9"
-  root_options:
-    dependency: "direct main"
-    description:
-      path: "plugins/root_options"
-      relative: true
-    source: path
-    version: "0.0.1"
   rust_api:
     dependency: "direct main"
     description:

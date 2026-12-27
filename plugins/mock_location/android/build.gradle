@@ -1,4 +1,4 @@
-group 'app.quartz.root_options'
+group 'app.quartz.mock_location'
 version '1.0'
 
 buildscript {
@@ -22,7 +22,7 @@ allprojects {
 apply plugin: 'com.android.library'
 
 android {
-    namespace 'app.quartz.root_options'
+    namespace 'app.quartz.mock_location'
     compileSdk 37
 
     compileOptions {
