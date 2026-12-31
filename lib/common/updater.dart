@@ -16,15 +16,9 @@ int? releaseBuildNumber(String tag) {
   return match == null ? null : int.tryParse(match.group(1)!);
 }
 
-const portableExeEnv = 'QUARTZ_PORTABLE_EXE';
-
-/// Kept in step with AFTER_UPDATE in services/launcher/src/main.rs.
-const afterUpdateArgument = '--after-update';
-
-/// What autostart and link handlers start: the standalone EXE outlives the
-/// versioned folder it unpacks into, which a later version prunes.
-String get appLaunchPath =>
-    Platform.environment[portableExeEnv] ?? Platform.resolvedExecutable;
+/// Inno Setup leaves its uninstaller beside the app; the portable zip has none.
+bool hasWindowsUninstaller(String appDir) =>
+    File(p.join(appDir, 'unins000.exe')).existsSync();
 
 const releaseInfoAssetName = 'release.json';
 const checksumsAssetName = 'SHA256SUMS';
@@ -47,6 +41,9 @@ class QuartzUpdate {
 String releaseFileUrl(String tag, String name) =>
     'https://github.com/$repository/releases/download/$tag/$name';
 
+String releasePageUrl(String tag) =>
+    'https://github.com/$repository/releases/tag/$tag';
+
 String? updateAssetName({
   required String os,
   required String dartPlatform,
@@ -56,7 +53,7 @@ String? updateAssetName({
     dartPlatform.contains('arm64')
         ? 'quartz-android-arm64-v8a.apk'
         : 'quartz-android-armeabi-v7a.apk',
-  'windows' when portable => 'quartz-windows-amd64-portable.exe',
+  'windows' when portable => 'quartz-windows-amd64.zip',
   'windows' => 'quartz-windows-amd64-setup.exe',
   _ => null,
 };

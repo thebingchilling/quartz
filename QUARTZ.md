@@ -147,23 +147,22 @@ Dropped (VPN-only use doesn't need them):
   (`lib/features/app_bypass/windows_programs.dart`) and chosen ones, chosen first, plus Browse
   for an `.exe`.
 - **Windows updates** install silently and start Quartz again, like Android's.
-- **Standalone Windows EXE** (`quartz-windows-amd64-portable.exe`,
-  `services/launcher`): one file that embeds the release zip, unpacks it on first run to
-  `%LOCALAPPDATA%\Quartz\app\<hash>` (keeping the two newest versions), and starts
-  `Quartz.exe` with `QUARTZ_PORTABLE_EXE` set to its own path; the updater then swaps that
-  file for the new EXE and restarts. Like the installed app, it is meant to run all the time
-  in the tray, where auto-tunnel works: the first run of either turns start at login on (the
-  Run entry passes `--autostart`, which opens straight to the tray), closing the window hides
-  it to the tray, and launching it again shows the window.
-  The launcher drops the EXE's mark of the web once Windows has let it start, so SmartScreen
-  asks only on the first launch (an unsigned EXE can't avoid that one).
-- **Installer and standalone EXE coexist:** they share the data directory (one runs at a
+- **Portable Windows zip** (`quartz-windows-amd64.zip`): the app folder as built, extracted and run
+  in place. A copy with no `unins000.exe` beside it is the portable one (`hasWindowsUninstaller`);
+  its update button opens the release page, since replacing its own running files would need the
+  self-updating launcher that Defender flagged. Builds up to 76 shipped `-portable.exe` instead, and
+  their updater can't cross over: those copies switch to the zip by hand.
+- **Start at login is off until the user turns it on**, in Settings or the tray. Closing the window
+  hides it to the tray, where auto-tunnel works; the Run entry passes `--autostart`, which opens
+  straight to the tray. Installs where an earlier build turned it on keep it.
+- **Installer and portable zip coexist:** they share the data directory (one runs at a
   time, the single-instance lock sends the other away) and one Helper service. The Helper's
   `install` copies itself and the Core to `%ProgramFiles%\Quartz Helper` and registers from
-  there, so either copy finds it, a pruned standalone version never held it, and no
-  SYSTEM service runs from user-writable app data; only a Core change asks for admin again.
-  Autostart and `clash://` links point at the standalone EXE itself (`appLaunchPath`), not
-  the versioned folder it unpacks into. Uninstalling removes the service and that folder.
+  there, so either copy finds it and no SYSTEM service runs from user-writable folders; only a
+  Core change asks for admin again. Uninstalling removes the service and that folder.
+- **Version details:** `Runner.rc`, the Helper's `build.rs` and `core/cmd/core/winres/winres.json`
+  (compiled to the `.syso` beside `main.go` with `go-winres make --arch amd64 --in
+  winres/winres.json`). `Runner.rc` keeps `com.follow` and `clash`: they name the data folder.
 - **Always a full VPN, never a system proxy:** the system proxy is never set (`proxyState`
   reports it off, which also clears one an older version left), and its switches are gone
   from settings, the dashboard and the tray. Windows turns TUN back on at every launch; if
@@ -205,8 +204,8 @@ Dropped (VPN-only use doesn't need them):
   menu, beside hidden PowerShell. So on Windows: no PowerShell or netsh, no Wi-Fi profile or
   network listing (the Wi-Fi picker offers only the connected network, from the `wifi_ssid`
   plugin), no scanning the user's folders; running programs come from `EnumProcesses`
-  (`windows_programs.dart`), and the portable update restarts through the launcher's
-  `--after-update`. Before adding Windows code that enumerates something of the user's, weigh
+  (`windows_programs.dart`). No self-unpacking EXE and no start at login without asking either:
+  build 76's portable EXE was flagged as `Sabsik.TE.A!ml`. Before adding Windows code that enumerates something of the user's, weigh
   how it reads to antivirus.
 
 ## Android and Windows ship together (standing rule)
@@ -222,7 +221,7 @@ Where the two differ on purpose:
 | Auto-tunnel networks | Wi-Fi (named, wildcards, any), mobile data, a SIM | Wi-Fi only (no mobile data, by choice) |
 | Wi-Fi picker | networks nearby, or a typed name | the connected one, or a typed name (no listing: antivirus) |
 | Permissions asked (only while auto-tunnel is on) | location, phone | location when Windows 11 hides the Wi-Fi name |
-| Auto-tunnel with the UI closed | the service keeps switching | runs while Quartz is in the tray, where it starts at login |
+| Auto-tunnel with the UI closed | the service keeps switching | runs while Quartz is in the tray |
 | Kill switch with Quartz closed | ends with the process (system "Block connections without VPN" covers it) | the Helper's firewall keeps blocking |
 | Access control | per-app VPN; User and System apps tabs | `PROCESS-NAME` rules; running programs plus Browse |
 | Platform-only settings | VPN options, Quick Settings tile, hide from recents | TUN and system proxy options, hotkeys, start at login |
@@ -241,7 +240,7 @@ to `main` and by hand, with FlClash's own `setup.dart` (`--env stable`, so no PR
 arm and arm64 APKs only), and publishes both as the latest Quartz release
 `quartz-1.0.0-<run>` (`quartz-flclash-0.9.0-<run>` before 1.0); the release needs both builds. Its files are
 `quartz-android-arm64-v8a.apk`, `quartz-android-armeabi-v7a.apk`,
-`quartz-windows-amd64-setup.exe` and `quartz-windows-amd64-portable.exe`; the Windows zip is only the portable EXE's input. The
+`quartz-windows-amd64-setup.exe` and `quartz-windows-amd64.zip`. The
 endings are what the updater matches, including in builds already installed, so keep them.
 No 32-bit Windows build: Flutter has none.
 Android builds are signed with the committed debug key `.github/signing/debug.keystore`.

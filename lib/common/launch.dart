@@ -6,7 +6,6 @@ import 'package:launch_at_startup/launch_at_startup.dart';
 
 import 'constant.dart';
 import 'system.dart';
-import 'updater.dart';
 
 /// Passed by the login entry, so a start at login opens straight to the tray.
 const autostartArgument = '--autostart';
@@ -20,7 +19,9 @@ class AutoLaunch {
     launcher.setup(
       appName: appName,
       // The Run key splits an unquoted path at its first space.
-      appPath: Platform.isWindows ? '"$appLaunchPath"' : appLaunchPath,
+      appPath: Platform.isWindows
+          ? '"${Platform.resolvedExecutable}"'
+          : Platform.resolvedExecutable,
       args: const [autostartArgument],
     );
   }

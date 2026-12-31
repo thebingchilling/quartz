@@ -2,7 +2,11 @@
 AppId={{APP_ID}}
 AppVersion={{APP_VERSION}}
 AppName={{DISPLAY_NAME}}
-AppPublisher={{PUBLISHER_NAME}}
+AppPublisher={{DISPLAY_NAME}}
+VersionInfoCompany={{DISPLAY_NAME}}
+VersionInfoCopyright=Copyright (C) Quartz contributors. GPL-3.0.
+; VersionInfoVersion takes numbers only, so the +build suffix is cut.
+#emit 'VersionInfoVersion=' + Copy("{{APP_VERSION}}", 1, Pos("+", "{{APP_VERSION}}+") - 1)
 AppPublisherURL={{PUBLISHER_URL}}
 AppSupportURL={{PUBLISHER_URL}}
 AppUpdatesURL={{PUBLISHER_URL}}

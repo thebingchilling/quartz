@@ -104,19 +104,6 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: dart setup.dart ${{ matrix.platform }} --env stable -v
 
-      # One Quartz.exe that unpacks the zip's app on first run.
-      - name: Portable EXE
-        if: matrix.platform == 'windows'
-        shell: pwsh
-        run: |
-          $zip = Get-ChildItem dist -Filter '*-windows-amd64.zip' | Select-Object -First 1
-          if (-not $zip) { throw 'no Windows zip to embed' }
-          $env:BUNDLE_ZIP = $zip.FullName
-          cargo build --release --manifest-path services/launcher/Cargo.toml
-          $exe = $zip.FullName -replace '\.zip$', '-portable.exe'
-          Copy-Item services/launcher/target/release/quartz-launcher.exe $exe
-          Get-Item $exe
-
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
@@ -155,7 +142,6 @@ jobs:
           # endings stay, since installed builds' updaters look for them.
           cd dist
           for f in Quartz-*; do mv "$f" "quartz-${f#Quartz-*-}"; done
-          rm -f quartz-windows-amd64.zip
           # Installed builds offer this release only when its mihomo is newer than theirs.
           mihomo=$(sed -n 's/^core_version: //p' ../build_config.yaml)
           printf '{"build":%s,"mihomo":"%s"}\n' "${{ github.run_number }}" "$mihomo" > release.json
@@ -165,4 +151,4 @@ jobs:
             --target "${{ github.sha }}" \
             --title "Quartz 1.0.0 (build ${{ github.run_number }}, mihomo $mihomo)" \
             --latest \
-            --notes "Quartz 1.0.0 (FlClash v0.9.0 on stock mihomo), built from \`main\` at ${{ github.sha }}. Android APKs for arm64 and armeabi-v7a, the Windows installer and a standalone Windows EXE (\`-portable.exe\`), debug-signed. The in-app updater checks every file against \`SHA256SUMS\`."
+            --notes "Quartz 1.0.0 (FlClash v0.9.0 on stock mihomo), built from \`main\` at ${{ github.sha }}. Android APKs for arm64 and armeabi-v7a, debug-signed; the Windows installer and a portable Windows zip, unsigned. For the zip: right-click it, Properties, Unblock, then extract it to a folder and run \`Quartz.exe\`. The in-app updater checks every file against \`SHA256SUMS\`."

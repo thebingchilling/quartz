@@ -111,32 +111,31 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  bool get _isWindowsPortable =>
+      Platform.isWindows &&
+      !hasWindowsUninstaller(File(Platform.resolvedExecutable).parent.path);
+
   String? _updateAssetName() => updateAssetName(
     os: Platform.operatingSystem,
     dartPlatform: Platform.version,
-    portable: Platform.environment.containsKey(portableExeEnv),
+    portable: _isWindowsPortable,
   );
 
   Future<void> installUpdate(QuartzUpdate update) async {
     final asset = _updateAssetName();
     if (asset == null) return;
+    if (_isWindowsPortable) {
+      await dialogs.openUrl(releasePageUrl(update.tag), confirm: false);
+      return;
+    }
     final file = await globalState.loadingRun(
       () => downloadUpdate(request.updateDio, update.tag, asset),
       title: currentAppLocalizations.update,
       tag: LoadingTag.checkUpdate,
     );
     if (file == null) return;
-    final portable = Platform.environment[portableExeEnv];
     if (system.isAndroid) {
       await app?.installApk(file.path);
-    } else if (Platform.isWindows && portable != null) {
-      // The launcher exited after unpacking, so its file is free to replace;
-      // started with afterUpdateArgument, it waits for this instance to exit.
-      await file.copy(portable);
-      await Process.start(portable, const [
-        afterUpdateArgument,
-      ], mode: ProcessStartMode.detached);
-      await ref.read(systemActionProvider.notifier).handleExit();
     } else if (Platform.isWindows) {
       // The installer replaces the running files and starts Quartz again.
       await Process.start(file.path, const [

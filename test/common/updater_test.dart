@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:fl_clash/common/updater.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   test('reads the build number from a Quartz release tag', () {
@@ -31,12 +34,20 @@ void main() {
       expect(updateAssetName(os: 'linux', dartPlatform: ''), isNull);
     });
 
-    test('the standalone EXE updates to the standalone EXE', () {
+    test('the portable zip updates to the portable zip', () {
       expect(
         updateAssetName(os: 'windows', dartPlatform: '', portable: true),
-        'quartz-windows-amd64-portable.exe',
+        'quartz-windows-amd64.zip',
       );
     });
+  });
+
+  test('tells an installed copy from the portable zip', () {
+    final dir = Directory.systemTemp.createTempSync('quartz-updater');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    expect(hasWindowsUninstaller(dir.path), isFalse);
+    File(p.join(dir.path, 'unins000.exe')).createSync();
+    expect(hasWindowsUninstaller(dir.path), isTrue);
   });
 
   test('downloads from the release the tag names', () {

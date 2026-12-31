@@ -85,12 +85,16 @@ class GoBuilder {
 
   String _ldflags() => [
     config.goLdflags,
+    '-buildid=',
     if (config.coreVersion.isNotEmpty)
       '-X $_versionSymbol=${config.coreVersion}',
   ].join(' ');
 
   List<String> _buildArguments(Target target, {String? outFile}) => [
     'build',
+    // An unchanged Core keeps its hash, and with it any antivirus reputation.
+    '-buildvcs=false',
+    '-trimpath',
     '-ldflags=${_ldflags()}',
     '-tags=${config.tags}',
     if (outFile != null) ...['-o', outFile],

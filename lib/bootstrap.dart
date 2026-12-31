@@ -191,26 +191,12 @@ class Bootstrap {
     await prefs.setBool(key, true);
   }
 
-  /// Quartz on Windows lives in the tray, where auto-tunnel runs, so its first
-  /// run turns start at login on; turning it off later sticks.
-  Future<void> _startAtLogin() async {
-    const key = 'quartz.portable.autostartSet';
-    if (!Platform.isWindows) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(key) == true) return;
-    _container
-        .read(appSettingProvider.notifier)
-        .update((state) => state.copyWith(autoLaunch: true));
-    await prefs.setBool(key, true);
-  }
-
   Future<void> _initApp() async {
     unawaited(_container.read(systemActionProvider.notifier).updateTray());
     unawaited(
       _container.read(profilesActionProvider.notifier).autoUpdateProfiles(),
     );
     await _turnIpv6OnOnce();
-    await _startAtLogin();
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );

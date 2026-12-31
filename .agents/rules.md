@@ -253,8 +253,8 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
 
 ## Windows Antivirus Heuristics
 
-The Windows build is unsigned, and the portable EXE is a launcher that unpacks and starts another
-program, so antivirus already gives it little benefit of the doubt. Windows Defender quarantined
+The Windows build is unsigned, so antivirus already gives it little benefit of the doubt; up to build 76
+the portable EXE was also a launcher that unpacked and started another program. Windows Defender quarantined
 it as a trojan (builds 55 and 56) once the app's Dart code:
 
 - listed saved Wi-Fi profiles, first through `netsh wlan show profiles`, then through the WLAN
@@ -271,15 +271,18 @@ On Windows, therefore:
 - Never enumerate Wi-Fi profiles or networks, credentials, browser data, or the user's folders.
   The connected SSID comes from the `wifi_ssid` plugin, which was there in the clean builds.
 - Never start a downloaded file through an intermediary; the updater starts the verified installer
-  directly, and the portable EXE restarts through its own launcher's `--after-update`. This is
-  the mechanism build 62 shipped clean with; keep it that shape.
+  directly, and a portable copy only opens the release page.
+- Never ship a self-unpacking EXE or turn start at login on without asking: build 76's portable EXE was
+  flagged `Trojan:Win32/Sabsik.TE.A!ml` with app code identical to build 73's.
+- Keep the Core build reproducible (`-buildvcs=false -trimpath -buildid=`), so its hash changes only with
+  its code.
 - The updater offers a release only when its build is newer and its `release.json` names a newer
   mihomo than the running Core reports, since every push to `main` publishes a release and only
   mihomo bumps go out to users.
 - Before adding Windows code that enumerates anything of the user's or starts processes, weigh how
   it reads to an antivirus engine.
 
-To find what a flagged build added, extract `data/app.so` from the portable EXE's embedded zip in
+To find what a flagged build added, extract `data/app.so` from the Windows zip (embedded in the portable EXE up to build 76) in
 two releases and diff their `strings` (ASCII and `-el`); Dart keeps Win32 symbol names and
 literals in the snapshot. A detection name ending in `!ml` is Defender's model guessing, which a
 false-positive report or code signing clears, not a code pattern. Builds 63 to 65 were flagged
